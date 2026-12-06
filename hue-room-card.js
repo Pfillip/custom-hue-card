@@ -593,11 +593,13 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .sensor .val{display:block;font-size:17px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg{padding:16px;color:var(--hrc-sub);font-size:14px}
 ha-card.slim{padding:0}
-.slim-row{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;background:var(--hrc-tile);transition:background .4s,color .4s}
-.slim-bar{flex:1;min-width:0;height:48px;border-radius:14px;background:rgba(127,127,127,.16)}
-.slim-lbl{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;pointer-events:none;min-width:0}
-.slim-lbl .ricon{width:36px;height:36px;border-radius:11px}
-.slim-lbl .nm1{font-size:15px}
+.slim-row{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;background:var(--hrc-tile);transition:background .4s,color .4s}
+.slim-top{display:flex;align-items:center;gap:12px}
+.slim-head{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px}
+.slim-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex-shrink:0}
+.slim-head .nm1{font-size:19px;font-weight:700;line-height:1.2}
+.slim-head .sub{font-size:13px;margin-top:2px}
+.slim-bar{height:36px;border-radius:12px;background:rgba(127,127,127,.2)}
 .lit .sub{color:inherit;opacity:.75}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
@@ -1114,6 +1116,9 @@ ha-card.slim{padding:0}
         case 'cover':
           this._call('cover', el.dataset.svc, { entity_id: id });
           break;
+        case 'tap':
+          this._fireAction('tap');
+          break;
         case 'more-info':
           // The standard way a card opens Home Assistant's dialog for an entity.
           this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
@@ -1364,7 +1369,7 @@ ha-card.slim{padding:0}
     }
 
     getCardSize() {
-      return 1;
+      return 2;
     }
 
     getGridOptions() {
@@ -1379,14 +1384,24 @@ ha-card.slim{padding:0}
       const lights = this._ents.lights.map((id) => this._lightModel(id, areaName));
       if (!lights.length) return `<div class="msg">${esc(t('empty'))}</div>`;
       const lit = lights.filter((l) => l.on);
-      const { avg, style, status, icon, briLabel } = this._roomSummary(lights, lit, area);
+      const { avg, style, status, briLabel } = this._roomSummary(lights, lit, area);
+      const icon = area && area.icon && customElements.get('ha-icon')
+        ? `<ha-icon icon="${esc(area.icon)}" style="--mdc-icon-size:calc(30px * var(--hrc-s, 1))"></ha-icon>`
+        : svg(ICONS.room, 30);
       const hint = this._hasAction('tap') ? ` aria-description="${esc(t('slider_tap_hint'))}"` : '';
+      // Two rows, like the Hue app's room: icon, name and status with the room switch, and below
+      // them the brightness bar across the full width. With a tap action, the name runs it too.
+      const head = `<span class="slim-icon">${icon}</span><span class="txt"><span class="nm1">${esc(title)}</span><span class="sub">${esc(status)}${lit.length ? ` · <span data-bri-label="__room">${esc(briLabel)}</span>` : ''}</span></span>`;
       return `<div class="slim-row ${lit.length ? 'lit' : ''}" style="${style}">
+  <div class="slim-top">
+    ${this._hasAction('tap')
+      ? `<button class="slim-head" data-action="tap" data-fk="head">${head}</button>`
+      : `<div class="slim-head">${head}</div>`}
+    <button class="switch" data-action="room" data-fk="room" aria-pressed="${lit.length > 0}" aria-label="${esc(t('toggle_room', { name: title }))}"><span></span></button>
+  </div>
   <div class="slider slim-bar" data-slider="__room" data-fk="s-__room" role="slider" tabindex="0" aria-label="${esc(t('room_brightness_of', { name: title }))}"${hint} aria-valuemin="1" aria-valuemax="100" aria-valuenow="${avg}">
     <div class="fill" style="width:${avg}%"></div>
-    <div class="slim-lbl"><span class="ricon">${icon}</span><span class="txt"><span class="nm1">${esc(title)}</span><span class="sub">${esc(status)}${lit.length ? ` · <span data-bri-label="__room">${esc(briLabel)}</span>` : ''}</span></span></div>
   </div>
-  <button class="switch" data-action="room" data-fk="room" aria-pressed="${lit.length > 0}" aria-label="${esc(t('toggle_room', { name: title }))}"><span></span></button>
 </div>`;
     }
   }

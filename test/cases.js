@@ -743,7 +743,20 @@
         assert.ok(t.$('[data-action="room"]'), 'room switch');
         assert.equal(t.$$('.tile, .scene, .sensor, .row').length, 0);
         assert.ok(t.$('ha-card').classList.contains('slim'));
-        assert.equal(t.card.getCardSize(), 1);
+        assert.equal(t.card.getCardSize(), 2);
+        assert.equal(t.$('.slim-head').localName, 'div', 'without a tap action the name is no button');
+        t.done();
+      }
+    },
+    {
+      name: 'room slider card: with a tap action, tapping the name runs it too',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, { tap_action: { action: 'navigate', navigation_path: '/x' } });
+        const head = t.$('.slim-head');
+        assert.equal(head.localName, 'button');
+        head.click();
+        assert.deepEqual(t.actions.map((a) => a.action), ['tap']);
+        assert.equal(t.calls.length, 0);
         t.done();
       }
     },

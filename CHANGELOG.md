@@ -3,9 +3,9 @@
 ## Unveröffentlicht
 
 ### Neu
-- **Raum-Slider-Karte** (`custom:hue-room-slider-card`): eine zweite, schlanke Karte im selben Paket, nur mit dem Raum. Die ganze Leiste ist der Helligkeits-Slider des Raums, in den Farben der eingeschalteten Lampen, mit Name, „4 von 6 Lichtern an · 61 %“ und dem Raumschalter. Sie passt in eine Zeile der Abschnitts-Ansicht.
+- **Raum-Slider-Karte** (`custom:hue-room-slider-card`): eine zweite, kompakte Karte im selben Paket, nur mit dem Raum, in den Farben der eingeschalteten Lampen. Oben großes Icon, Name, „4 von 6 Lichtern an · 61 %“ und der Raumschalter, darunter der Helligkeits-Slider über die ganze Breite. Sie belegt zwei Zeilen der Abschnitts-Ansicht.
   - Wischen setzt die Helligkeit, relativ oder absolut wie in der Raumkarte.
-  - Tippen und Gedrückthalten führen die Standard-Aktionen von Home Assistant aus (`tap_action`, `hold_action`), zum Beispiel `navigate` zu einem anderen Dashboard. Im Editor mit dem Aktions-Editor von Home Assistant. Ohne Aktion beim Tippen setzt ein Tipp wie gewohnt die Helligkeit.
+  - Tippen und Gedrückthalten auf dem Slider führen die Standard-Aktionen von Home Assistant aus (`tap_action`, `hold_action`), zum Beispiel `navigate` zu einem anderen Dashboard; ein Tipp auf den Namen führt die Aktion beim Tippen ebenfalls aus. Im Editor mit dem Aktions-Editor von Home Assistant. Ohne Aktion beim Tippen setzt ein Tipp auf den Slider wie gewohnt die Helligkeit.
   - Mit der Tastatur: Pfeiltasten für die Helligkeit, Eingabetaste für die Aktion beim Tippen.
   - Auch in der Kartenauswahl und als Vorschlag beim Auswählen einer Lampe mit Raum.
 - **Eigene Reihenfolge** (`order`): Lampen, Szenen, Schalter und Sensoren lassen sich selbst sortieren. Im Editor unter „Reihenfolge“ mit Pfeilen nach oben und unten, je Bereich mit „Automatisch sortieren“ zum Zurücksetzen. Platzierte Entitäten kommen zuerst, alles andere folgt in der automatischen Reihenfolge am Ende seines Bereichs, so erscheinen neue Geräte im Raum weiterhin von selbst. Die Pfeile funktionieren mit Tastatur und Screenreader, der Fokus bleibt beim Verschieben auf der Entität.

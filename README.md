@@ -37,7 +37,7 @@
 - 👆 **Inline instead of popups** – tap a light to expand its whites and colors inside the card. Swipe for brightness, tap a scene to activate it. Only sensors open Home Assistant's dialog, for their history.
 - 🌈 **The Hue look** – the header takes on the colors of the lights that are on, scenes appear as color circles.
 - ✏️ **Your names, your size** – rename any entity, scale the card and its text to fit your dashboard.
-- 🎚️ **Room slider card** – a second, slim card with just the room as one brightness bar; a tap can open the room's own dashboard.
+- 🎚️ **Room slider card** – a second, compact card with just the room and its brightness bar; a tap can open the room's own dashboard.
 - 🎛️ **Visual editor** – set everything up in the dashboard, YAML is optional. English and German.
 
 <!-- ha-marketplace:exclude-start -->
@@ -84,7 +84,7 @@ Everything else is in the visual editor: pick the room, untick single entities, 
 
 ## Room slider card
 
-A slim card with just the room: one bar in the colors of the lights that are on, that is the room's brightness slider, and the room switch. It fits a single row of a sections view; put several next to each other as an overview of your home.
+A compact card with just the room, in the colors of the lights that are on: its icon, name and status with the room switch, and the room's brightness slider across the full width below. It takes two rows of a sections view; put several next to each other as an overview of your home.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/slider.png" alt="Two room slider cards: a living room in the colors of its lights at 61 percent, and a hallway with all lights off" width="420">
@@ -99,7 +99,7 @@ tap_action:
 ```
 
 - **Swipe** across the bar to set the brightness, relative or absolute as in the room card (`room_brightness`).
-- **Tap** and **hold** run Home Assistant's standard actions, `tap_action` and `hold_action`: open another dashboard (`navigate`), `more-info`, `url`, `perform-action`, with a confirmation if you set one. In the card editor they use the same action editor as the built-in cards. Without a tap action, a tap sets the brightness where you tap.
+- **Tap** and **hold** on the bar run Home Assistant's standard actions, `tap_action` and `hold_action`: open another dashboard (`navigate`), `more-info`, `url`, `perform-action`, with a confirmation if you set one. A tap on the room's name runs the tap action too. In the card editor they use the same action editor as the built-in cards. Without a tap action, a tap on the bar sets the brightness where you tap.
 - With the keyboard, the arrow keys set the brightness and Enter runs the tap action.
 
 It takes `area`, `name`, `auto_entities`, `exclude_entities`, `include_entities`, `names`, `room_brightness`, `scale` and `font_scale` like the room card, and only uses the lights.

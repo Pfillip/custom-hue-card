@@ -17,7 +17,7 @@ $page = ([Uri](Join-Path $docs 'shot.html')).AbsoluteUri
 $shots = @(
   @('card-dark', 516, 1310, 2),
   @('card-light', 516, 1310, 2),
-  @('slider', 516, 178, 2),
+  @('slider', 516, 276, 2),
   @('editor', 576, 1200, 2),
   @('social', 1280, 640, 1)
 )
