@@ -1,0 +1,1170 @@
+/*!
+ * Hue Room Card for Home Assistant
+ * A room card in the style of the Hue app: lights, scenes, switches, covers and
+ * sensors on one card, every control inline, no popups.
+ * No dependencies, no build step.
+ */
+(() => {
+  'use strict';
+
+  const VERSION = '0.1.0';
+  const CARD_TAG = 'hue-room-card';
+  const EDITOR_TAG = 'hue-room-card-editor';
+
+  // ---------------------------------------------------------------- i18n
+
+  const STRINGS = {
+    en: {
+      lights_on: '{n} of {total} lights on',
+      all_off: 'All lights off',
+      room_brightness: 'Room brightness',
+      scenes: 'Scenes',
+      lights: 'Lights',
+      devices: 'Switches & devices',
+      sensors: 'Sensors',
+      off: 'Off',
+      on: 'On',
+      unavailable: 'Unavailable',
+      on_off_only: 'On/off only',
+      whites: 'Whites',
+      colors: 'Colors',
+      turn_on: 'Turn on {name}',
+      turn_off: 'Turn off {name}',
+      brightness: 'Brightness {name}',
+      toggle_room: 'Switch all lights in {name}',
+      open: 'Open {name}',
+      stop: 'Stop {name}',
+      close: 'Close {name}',
+      no_area: 'Choose a room in the card editor.',
+      area_missing: 'Room "{area}" was not found.',
+      empty: 'No entities found in this room.',
+      // editor
+      e_name: 'Title',
+      e_name_hint: 'Empty: the room name',
+      e_area: 'Room (Home Assistant area)',
+      e_area_none: 'No room',
+      e_auto: 'Load entities automatically',
+      e_auto_hint: 'Everything assigned to this room, directly or through its device',
+      e_found: 'Found entities',
+      e_found_hint: 'Untick an entity to leave it out. New devices in the room appear on their own.',
+      e_shown: '{n} of {total} shown',
+      e_include: 'Also include',
+      e_include_hint: 'Entities from other rooms, e.g. the hallway light by the door.',
+      e_add: 'Add',
+      e_add_placeholder: 'light.hallway',
+      e_remove: 'Remove {name}',
+      e_sections: 'Sections',
+      e_columns: 'Light tiles per row',
+      b_onoff: 'On/off',
+      b_dim: 'Dimmable',
+      b_ct: 'Whites',
+      b_color: 'Color',
+      b_scene: 'Scene',
+      b_device: 'Device',
+      b_sensor: 'Sensor',
+      b_hidden: 'Hidden in HA',
+      b_diagnostic: 'Diagnostic',
+      b_group: 'Light group'
+    },
+    de: {
+      lights_on: '{n} von {total} Lichtern an',
+      all_off: 'Alle Lichter aus',
+      room_brightness: 'Raumhelligkeit',
+      scenes: 'Szenen',
+      lights: 'Lichter',
+      devices: 'Schalter & Geräte',
+      sensors: 'Sensoren',
+      off: 'Aus',
+      on: 'An',
+      unavailable: 'Nicht verfügbar',
+      on_off_only: 'Nur Ein/Aus',
+      whites: 'Weißtöne',
+      colors: 'Farben',
+      turn_on: '{name} einschalten',
+      turn_off: '{name} ausschalten',
+      brightness: 'Helligkeit {name}',
+      toggle_room: 'Alle Lichter in {name} schalten',
+      open: '{name} öffnen',
+      stop: '{name} stoppen',
+      close: '{name} schließen',
+      no_area: 'Wähle im Karten-Editor einen Raum aus.',
+      area_missing: 'Raum „{area}“ wurde nicht gefunden.',
+      empty: 'In diesem Raum wurden keine Entitäten gefunden.',
+      e_name: 'Titel',
+      e_name_hint: 'Leer: der Name des Raums',
+      e_area: 'Raum (Bereich aus Home Assistant)',
+      e_area_none: 'Kein Raum',
+      e_auto: 'Entitäten automatisch laden',
+      e_auto_hint: 'Alles, was diesem Raum zugeordnet ist, direkt oder über das Gerät',
+      e_found: 'Gefundene Entitäten',
+      e_found_hint: 'Haken entfernen schließt eine Entität aus. Neue Geräte im Raum erscheinen automatisch.',
+      e_shown: '{n} von {total} angezeigt',
+      e_include: 'Zusätzlich einbinden',
+      e_include_hint: 'Entitäten aus anderen Räumen, z. B. das Flurlicht neben der Tür.',
+      e_add: 'Hinzufügen',
+      e_add_placeholder: 'light.flur',
+      e_remove: '{name} entfernen',
+      e_sections: 'Bereiche der Karte',
+      e_columns: 'Lampen-Kacheln pro Zeile',
+      b_onoff: 'Ein/Aus',
+      b_dim: 'Dimmbar',
+      b_ct: 'Weißtöne',
+      b_color: 'Farbe',
+      b_scene: 'Szene',
+      b_device: 'Gerät',
+      b_sensor: 'Sensor',
+      b_hidden: 'In HA versteckt',
+      b_diagnostic: 'Diagnose',
+      b_group: 'Lichtgruppe'
+    }
+  };
+
+  function translator(hass) {
+    const lang = ((hass && ((hass.locale && hass.locale.language) || hass.language)) || 'en').slice(0, 2);
+    const table = STRINGS[lang] || STRINGS.en;
+    return (key, vars) => {
+      let s = table[key] != null ? table[key] : (STRINGS.en[key] != null ? STRINGS.en[key] : key);
+      if (vars) for (const k of Object.keys(vars)) s = s.split('{' + k + '}').join(vars[k]);
+      return s;
+    };
+  }
+
+  // ---------------------------------------------------------------- helpers
+
+  const esc = (v) => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const domainOf = (id) => id.split('.')[0];
+
+  function kelvinToRgb(k) {
+    const t = k / 100;
+    let r, g, b;
+    if (t <= 66) {
+      r = 255;
+      g = 99.4708025861 * Math.log(t) - 161.1195681661;
+      b = t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307;
+    } else {
+      r = 329.698727446 * Math.pow(t - 60, -0.1332047592);
+      g = 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+      b = 255;
+    }
+    return [r, g, b].map((v) => Math.round(clamp(v, 0, 255)));
+  }
+  function hsToRgb(h, s) {
+    const sat = s / 100;
+    const f = (n) => {
+      const k = (n + h / 60) % 6;
+      return Math.round(255 * (1 - sat * Math.max(0, Math.min(k, 4 - k, 1))));
+    };
+    return [f(5), f(3), f(1)];
+  }
+  const mixWhite = (rgb, w) => rgb.map((c) => Math.round(c + (255 - c) * w));
+  const hex = (rgb) => '#' + rgb.map((c) => c.toString(16).padStart(2, '0')).join('');
+  function luminance(rgb) {
+    const a = rgb.map((c) => {
+      const v = c / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  }
+  // Dark text when it gives more contrast than white.
+  const textFor = (rgb) => (luminance(rgb) > 0.18 ? '#141414' : '#ffffff');
+
+  // ---------------------------------------------------------------- icons (own stroke icons)
+
+  const svg = (body, size = 24, extra = '') =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${body}</svg>`;
+  const ICONS = {
+    room: '<path d="M4 18v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/><path d="M3 18h18M5 18v2M19 18v2"/>',
+    bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+    power: '<path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/>',
+    chevron: '<path d="M6 9l6 6 6-6"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    plug: '<path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/>',
+    fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s2 4-2 7M14 12c4 0 7 1 7 4s-4 2-7-2M12 14c0 4-1 7-4 7s-2-4 2-7M10 12c-4 0-7-1-7-4s4-2 7 2"/>',
+    toggle: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/>',
+    shutter: '<path d="M4 4h16v16H4zM4 9h16M4 14h16"/>',
+    up: '<path d="M6 15l6-6 6 6"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>'
+  };
+  // A user-set icon (entity registry or attribute) wins; otherwise our own Hue-style icon.
+  function iconHtml(hass, id, fallback, size = 24) {
+    const reg = id && hass.entities && hass.entities[id];
+    const st = id && hass.states[id];
+    const custom = (reg && reg.icon) || (st && st.attributes.icon);
+    if (custom && customElements.get('ha-icon')) {
+      return `<ha-icon icon="${esc(custom)}" style="--mdc-icon-size:${size}px"></ha-icon>`;
+    }
+    return svg(ICONS[fallback], size);
+  }
+
+  // ---------------------------------------------------------------- discovery
+
+  const SECTION_BY_DOMAIN = {
+    light: 'lights',
+    scene: 'scenes',
+    switch: 'devices',
+    fan: 'devices',
+    input_boolean: 'devices',
+    cover: 'devices',
+    sensor: 'sensors',
+    binary_sensor: 'sensors'
+  };
+  const classify = (id) => SECTION_BY_DOMAIN[domainOf(id)] || null;
+
+  function areaOf(hass, id) {
+    const e = hass.entities && hass.entities[id];
+    if (!e) return null;
+    if (e.area_id) return e.area_id;
+    const d = e.device_id && hass.devices && hass.devices[e.device_id];
+    return (d && d.area_id) || null;
+  }
+
+  // "living_room" → "Living room", for areas the frontend has no registry entry for.
+  const prettyId = (id) => {
+    const s = String(id || '').replace(/_/g, ' ');
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+
+  // All rooms: the area registry, plus area ids that devices or entities point at.
+  let areaCache = null;
+  function allAreas(hass) {
+    const key = [hass && hass.areas, hass && hass.devices, hass && hass.entities];
+    if (areaCache && areaCache.key.every((v, i) => v === key[i])) return areaCache.list;
+    const map = new Map();
+    for (const a of Object.values((hass && hass.areas) || {})) map.set(a.area_id, { area_id: a.area_id, name: a.name, icon: a.icon });
+    const note = (id) => { if (id && !map.has(id)) map.set(id, { area_id: id, name: prettyId(id), icon: null }); };
+    for (const d of Object.values((hass && hass.devices) || {})) note(d.area_id);
+    for (const e of Object.values((hass && hass.entities) || {})) note(e.area_id);
+    const list = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+    areaCache = { key, list };
+    return list;
+  }
+  const areaInfo = (hass, id) => (id ? allAreas(hass).find((a) => a.area_id === id) || null : null);
+
+  function isLightGroup(st) {
+    return !!st && (Array.isArray(st.attributes.entity_id) || st.attributes.is_hue_group === true);
+  }
+
+  // Every entity of the room the card can show, with the reason it is left out by default (if any).
+  function discover(hass, config) {
+    if (!config.area || !hass.entities) return [];
+    const out = [];
+    for (const id of Object.keys(hass.entities)) {
+      const st = hass.states[id];
+      if (!st) continue;
+      const section = classify(id);
+      if (!section) continue;
+      if (areaOf(hass, id) !== config.area) continue;
+      const reg = hass.entities[id];
+      let skip = null;
+      if (reg.hidden) skip = 'hidden';
+      else if (reg.entity_category) skip = 'diagnostic';
+      else if (section === 'lights' && isLightGroup(st)) skip = 'group';
+      out.push({ id, section, skip });
+    }
+    const area = areaInfo(hass, config.area);
+    const areaName = area ? area.name : '';
+    out.sort((a, b) => shortName(hass, a.id, areaName).localeCompare(shortName(hass, b.id, areaName)));
+    return out;
+  }
+
+  // The entities the card shows, per section.
+  function resolveEntities(hass, config) {
+    const excluded = new Set(config.exclude_entities || []);
+    const ids = [];
+    if (config.auto_entities !== false) {
+      for (const f of discover(hass, config)) if (!f.skip && !excluded.has(f.id)) ids.push(f.id);
+    }
+    for (const id of config.include_entities || []) {
+      if (hass.states[id] && classify(id) && !ids.includes(id)) ids.push(id);
+    }
+    const out = { lights: [], scenes: [], devices: [], sensors: [] };
+    for (const id of ids) out[classify(id)].push(id);
+    return out;
+  }
+
+  // The frontend's own formatter where it exists, so names follow the user's settings.
+  const nameOf = (hass, id) => {
+    const st = hass.states[id];
+    if (!st) return id;
+    if (typeof hass.formatEntityName === 'function') {
+      try {
+        const n = hass.formatEntityName(st);
+        if (n) return String(n).trim();
+      } catch (_) { /* fall back to the attribute */ }
+    }
+    return String(st.attributes.friendly_name || id).trim();
+  };
+  // "Wohnzimmer Stehlampe" in the room "Wohnzimmer" reads "Stehlampe".
+  function shortName(hass, id, areaName) {
+    let n = nameOf(hass, id);
+    if (areaName) {
+      const p = areaName.toLowerCase();
+      const lower = n.toLowerCase();
+      if (lower.startsWith(p + ' ') && n.length > p.length + 1) n = n.slice(p.length + 1);
+      else if (lower.endsWith(' ' + p) && n.length > p.length + 1) n = n.slice(0, n.length - p.length - 1);
+    }
+    return n.charAt(0).toUpperCase() + n.slice(1);
+  }
+
+  // ---------------------------------------------------------------- light capabilities
+
+  const COLOR_MODES = ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'];
+  function lightCaps(st) {
+    const a = st.attributes;
+    const modes = a.supported_color_modes || [];
+    const color = modes.some((m) => COLOR_MODES.includes(m));
+    const ct = modes.includes('color_temp');
+    const dim = color || ct || modes.includes('brightness') || modes.includes('white') ||
+      (!modes.length && a.brightness != null);
+    return {
+      color, ct, dim,
+      kind: color ? 'color' : ct ? 'ct' : dim ? 'dim' : 'onoff',
+      kMin: a.min_color_temp_kelvin || 2000,
+      kMax: a.max_color_temp_kelvin || 6500
+    };
+  }
+
+  function lightRgb(st) {
+    const a = st.attributes;
+    if (Array.isArray(a.rgb_color)) return a.rgb_color;
+    if (a.color_temp_kelvin) return kelvinToRgb(a.color_temp_kelvin);
+    if (Array.isArray(a.hs_color)) return hsToRgb(a.hs_color[0], a.hs_color[1]);
+    return [255, 214, 160];
+  }
+
+  const WHITES = [2000, 2700, 3500, 4500, 5500, 6500];
+  const COLORS = [[0, 75], [25, 85], [45, 80], [95, 60], [170, 60], [215, 65], [265, 55], [320, 50]];
+
+  // ---------------------------------------------------------------- scene colors
+
+  const SCENE_PRESETS = [
+    [/relax|entspann|gemütlich|cozy/i, ['#ffb35c', '#ff8f5a', '#ffd29a']],
+    [/read|lesen/i, ['#fff1d6', '#ffe2b8']],
+    [/concentrat|konzentr|focus|fokus|arbeit|work/i, ['#f4f8ff', '#dfeaff']],
+    [/energ|aktiv/i, ['#eaf4ff', '#bcd9ff']],
+    [/night|nacht/i, ['#ff9a4a', '#c9671f']],
+    [/dimm|gedimmt/i, ['#ffcf8a', '#e8a05a']],
+    [/bright|hell/i, ['#ffffff', '#fff1d6']],
+    [/sunset|sonnenunter|savann/i, ['#ff8a5c', '#ff5c8a', '#c69cff']],
+    [/aurora|nordlicht|arctic|arktis/i, ['#6fe0d0', '#8fa6ff', '#c69cff']],
+    [/tropic|tropen/i, ['#ffd25c', '#ff7a5c', '#6fe0a0']],
+    [/spring|frühling|blossom|blüte/i, ['#ffb3d1', '#fff1d6', '#b3e6a0']],
+    [/christmas|weihnacht|xmas/i, ['#ff5c5c', '#7ad18a', '#ffd29a']],
+    [/movie|film|kino|tv/i, ['#5c6bff', '#b06cff', '#2a2a6a']]
+  ];
+  const SCENE_FALLBACK = [
+    ['#ffb35c', '#ff7a8a'], ['#8fa6ff', '#6fe0d0'], ['#c69cff', '#ff9ccf'],
+    ['#ffd29a', '#ffb35c'], ['#6fe0a0', '#8fa6ff'], ['#ff8a5c', '#ffd25c']
+  ];
+  function sceneColors(config, id, name) {
+    const custom = config.scene_colors && config.scene_colors[id];
+    if (Array.isArray(custom) && custom.length) return custom;
+    for (const [re, cols] of SCENE_PRESETS) if (re.test(name) || re.test(id)) return cols;
+    let h = 0;
+    for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return SCENE_FALLBACK[h % SCENE_FALLBACK.length];
+  }
+  const gradient = (cols) => (cols.length > 1 ? `linear-gradient(135deg, ${cols.join(', ')})` : cols[0]);
+
+  // ---------------------------------------------------------------- styles
+
+  const CARD_CSS = `
+:host{display:block;
+  --hrc-accent:var(--hue-room-card-accent,#ffb347);
+  --hrc-text:var(--primary-text-color,#f2f2f2);
+  --hrc-sub:var(--secondary-text-color,#a8a8ae);
+  --hrc-card:var(--ha-card-background,var(--card-background-color,#1b1b1e));
+  --hrc-tile:var(--hue-room-card-tile,rgba(127,127,127,.14));
+  --hrc-chip:rgba(127,127,127,.22);
+  --hrc-off:rgba(127,127,127,.5)}
+ha-card{display:block;container-type:inline-size;padding:12px;box-sizing:border-box;overflow:hidden;
+  background:var(--hrc-card);color:var(--hrc-text);border-radius:var(--ha-card-border-radius,24px)}
+.card{display:flex;flex-direction:column;gap:22px}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,.slider:focus-visible{outline:2px solid var(--hrc-accent);outline-offset:2px}
+.header{border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:14px;background:var(--hrc-tile);transition:background .4s,color .4s}
+.hrow{display:flex;align-items:center;gap:12px}
+.ricon{width:44px;height:44px;border-radius:14px;background:rgba(127,127,127,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lit .ricon{background:rgba(0,0,0,.12)}
+.title{flex:1;min-width:0}
+.title h1{margin:0;font-size:22px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title p{margin:2px 0 0;font-size:14px;opacity:.8}
+.switch{width:56px;height:32px;border-radius:16px;padding:3px;box-sizing:border-box;display:flex;background:var(--hrc-off);flex-shrink:0;transition:background .2s}
+.switch span{width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch[aria-pressed="true"]{background:var(--hrc-accent)}
+.switch[aria-pressed="true"] span{transform:translateX(24px)}
+.lit .switch[aria-pressed="true"]{background:rgba(20,20,20,.78)}
+.switch.sm{width:52px;height:30px;border-radius:15px}
+.switch.sm span{width:24px;height:24px}
+.switch.sm[aria-pressed="true"] span{transform:translateX(22px)}
+.slider{position:relative;height:32px;border-radius:10px;background:var(--hrc-chip);overflow:hidden;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;background:var(--hrc-off);pointer-events:none;transition:width .15s}
+.slider.dragging .fill{transition:none}
+.on .slider,.lit .slider{background:rgba(0,0,0,.13)}
+.on .slider .fill,.lit .slider .fill{background:rgba(255,255,255,.6)}
+.slider.big{height:44px;border-radius:14px}
+.slider .lbl{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:14px;font-weight:600;pointer-events:none}
+.slider .lbl span{display:flex;align-items:center;gap:8px}
+h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-sub)}
+.scenes{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:4px}
+.scenes::-webkit-scrollbar{display:none}
+.scene{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:72px;max-width:96px;flex-shrink:0;text-align:center}
+.scene .dot{width:60px;height:60px;border-radius:50%}
+.scene[aria-pressed="true"] .dot{box-shadow:0 0 0 2px var(--hrc-card),0 0 0 4px var(--hrc-text)}
+.scene .nm{font-size:12px;font-weight:500;line-height:1.25;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(var(--hrc-cols,2),minmax(0,1fr));grid-auto-flow:dense;gap:10px}
+@container (max-width:300px){.grid{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:340px){.ricon{display:none}}
+.tile{border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:12px;background:var(--hrc-tile);transition:background .4s,color .4s;min-width:0}
+.tile.wide{grid-column:1/-1}
+.tile.unavail{opacity:.5}
+.thead{display:flex;align-items:center;gap:8px}
+.tmain{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px}
+.txt{flex:1;min-width:0}
+.nm1{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{display:block;font-size:13px;color:var(--hrc-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.on .sub,.on .hint,.on .plabel{color:inherit;opacity:.75}
+.chev{flex-shrink:0;opacity:.6;transition:transform .2s}
+[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.pwr{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--hrc-chip)}
+.on .pwr{background:rgba(0,0,0,.12)}
+.hint{height:32px;display:flex;align-items:center;font-size:12px;font-weight:500;color:var(--hrc-sub)}
+.panel{display:flex;flex-direction:column;gap:10px}
+.plabel{font-size:12px;font-weight:600;color:var(--hrc-sub)}
+.whites{display:flex;gap:8px}
+.whites button{flex:1;height:40px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.colors{display:flex;flex-wrap:wrap;gap:8px}
+.colors button{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.whites button[aria-pressed="true"],.colors button[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:2px}
+.rows{display:flex;flex-direction:column;gap:4px}
+.row{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:16px;background:var(--hrc-tile)}
+.dicon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--hrc-chip);flex-shrink:0;transition:background .2s}
+.row.active .dicon{background:var(--hrc-accent);color:#141414}
+.cbtns{display:flex;gap:6px}
+.cbtns button{width:44px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--hrc-chip)}
+.sensors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@container (max-width:360px){.sensors{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sensor{border-radius:16px;padding:10px 12px;background:var(--hrc-tile);min-width:0}
+.sensor .sub{font-size:12px}
+.sensor .val{display:block;font-size:17px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg{padding:16px;color:var(--hrc-sub);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+`;
+
+  // ---------------------------------------------------------------- the card
+
+  class HueRoomCard extends HTMLElement {
+    static getConfigElement() {
+      return document.createElement(EDITOR_TAG);
+    }
+
+    static getStubConfig(hass) {
+      const areas = allAreas(hass);
+      const ids = Object.keys((hass && hass.entities) || {});
+      const withLights = areas.find((a) => ids.some((id) => domainOf(id) === 'light' && areaOf(hass, id) === a.area_id));
+      const area = withLights || areas[0];
+      return { area: area ? area.area_id : '' };
+    }
+
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      this._expanded = null;
+      this._sig = '';
+      this._drag = null;
+      this._pending = false;
+      const root = this.shadowRoot;
+      root.addEventListener('click', (ev) => this._onClick(ev));
+      root.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
+      root.addEventListener('pointermove', (ev) => this._onPointerMove(ev));
+      root.addEventListener('pointerup', (ev) => this._onPointerUp(ev, true));
+      root.addEventListener('pointercancel', (ev) => this._onPointerUp(ev, false));
+      root.addEventListener('keydown', (ev) => this._onKeyDown(ev));
+    }
+
+    setConfig(config) {
+      if (!config || typeof config !== 'object') throw new Error('Invalid configuration');
+      for (const key of ['exclude_entities', 'include_entities']) {
+        if (config[key] != null && !Array.isArray(config[key])) throw new Error(`${key} must be a list`);
+      }
+      this._config = {
+        auto_entities: true,
+        show_scenes: true,
+        show_lights: true,
+        show_devices: true,
+        show_sensors: true,
+        columns: 2,
+        ...config
+      };
+      this._sig = '';
+      this._update();
+    }
+
+    set hass(hass) {
+      this._hass = hass;
+      this._update();
+    }
+
+    get hass() {
+      return this._hass;
+    }
+
+    getCardSize() {
+      const e = this._ents;
+      if (!e) return 6;
+      const cols = this._config.columns || 2;
+      return 3 + (e.scenes.length ? 2 : 0) + Math.ceil(e.lights.length / cols) * 2 +
+        e.devices.length + Math.ceil(e.sensors.length / 3);
+    }
+
+    getGridOptions() {
+      return { columns: 12, min_columns: 6 };
+    }
+
+    // Re-render only when something this card shows has changed.
+    _update() {
+      if (!this._hass || !this._config) return;
+      const h = this._hass;
+      this._ents = resolveEntities(h, this._config);
+      const all = [].concat(this._ents.lights, this._ents.scenes, this._ents.devices, this._ents.sensors);
+      const area = areaInfo(h, this._config.area);
+      const sig = JSON.stringify([
+        this._config, this._expanded, h.locale && h.locale.language, area && [area.name, area.icon],
+        all.map((id) => [id, h.states[id] && h.states[id].last_updated])
+      ]);
+      if (sig === this._sig) return;
+      this._sig = sig;
+      if (this._drag) {
+        this._pending = true;
+        return;
+      }
+      this._render();
+    }
+
+    _render() {
+      const h = this._hass;
+      const c = this._config;
+      const t = translator(h);
+      this._t = t;
+      const area = areaInfo(h, c.area);
+      const focusKey = this.shadowRoot.activeElement && this.shadowRoot.activeElement.dataset
+        ? this.shadowRoot.activeElement.dataset.fk : null;
+
+      let body;
+      if (!c.area && !(c.include_entities || []).length) {
+        body = `<div class="msg">${esc(t('no_area'))}</div>`;
+      } else if (c.area && !area) {
+        body = `<div class="msg">${esc(t('area_missing', { area: c.area }))}</div>`;
+      } else {
+        body = this._renderCard(area);
+      }
+      this.shadowRoot.innerHTML = `<style>${CARD_CSS}</style><ha-card style="--hrc-cols:${clamp(Number(c.columns) || 2, 1, 4)}">${body}</ha-card>`;
+
+      if (focusKey) {
+        const el = this.shadowRoot.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
+        if (el) el.focus({ preventScroll: true });
+      }
+    }
+
+    _renderCard(area) {
+      const h = this._hass;
+      const c = this._config;
+      const t = this._t;
+      const e = this._ents;
+      const areaName = area ? area.name : '';
+      const title = c.name || areaName;
+      const lights = e.lights.map((id) => this._lightModel(id, areaName));
+      const lit = lights.filter((l) => l.on);
+      const parts = [this._renderHeader(title, lights, lit, area)];
+
+      if (c.show_scenes && e.scenes.length) parts.push(this._renderScenes(e.scenes, areaName, lit.length > 0));
+      if (c.show_lights && lights.length) {
+        parts.push(`<section><h2>${esc(t('lights'))}</h2><div class="grid">${lights.map((l) => this._renderTile(l)).join('')}</div></section>`);
+      }
+      if (c.show_devices && e.devices.length) {
+        parts.push(`<section><h2>${esc(t('devices'))}</h2><div class="rows">${e.devices.map((id) => this._renderDevice(id, areaName)).join('')}</div></section>`);
+      }
+      if (c.show_sensors && e.sensors.length) {
+        parts.push(`<section><h2>${esc(t('sensors'))}</h2><div class="sensors">${e.sensors.map((id) => this._renderSensor(id, areaName)).join('')}</div></section>`);
+      }
+      if (!lights.length && !e.scenes.length && !e.devices.length && !e.sensors.length) {
+        parts.push(`<div class="msg">${esc(t('empty'))}</div>`);
+      }
+      return `<div class="card">${parts.join('')}</div>`;
+    }
+
+    _lightModel(id, areaName) {
+      const st = this._hass.states[id];
+      const a = st.attributes;
+      const on = st.state === 'on';
+      const caps = lightCaps(st);
+      const bri = on ? (a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 100) : 0;
+      const rgb = mixWhite(lightRgb(st), 0.35);
+      return {
+        id, st, on, caps, bri, rgb,
+        unavailable: st.state === 'unavailable' || st.state === 'unknown',
+        name: shortName(this._hass, id, areaName),
+        bg: hex(rgb),
+        fg: textFor(rgb)
+      };
+    }
+
+    _renderHeader(title, lights, lit, area) {
+      const h = this._hass;
+      const t = this._t;
+      const avg = lit.length ? Math.round(lit.reduce((s, l) => s + l.bri, 0) / lit.length) : 0;
+      let style = '';
+      if (lit.length) {
+        const cols = lit.map((l) => l.bg);
+        const avgLum = lit.reduce((s, l) => s + luminance(l.rgb), 0) / lit.length;
+        const fg = avgLum > 0.18 ? '#141414' : '#ffffff';
+        style = `background:${cols.length > 1 ? `linear-gradient(120deg, ${cols.join(', ')})` : cols[0]};color:${fg}`;
+      }
+      const temp = this._ents.sensors.find((id) => h.states[id].attributes.device_class === 'temperature');
+      const status = lights.length
+        ? (lit.length ? t('lights_on', { n: lit.length, total: lights.length }) : t('all_off'))
+        : '';
+      const meta = [status, temp ? this._fmt(temp) : ''].filter(Boolean).join(' · ');
+      const areaIcon = area && area.icon && customElements.get('ha-icon')
+        ? `<ha-icon icon="${esc(area.icon)}"></ha-icon>` : svg(ICONS.room);
+
+      let controls = '';
+      if (lights.length) {
+        controls = `
+<div class="slider big" data-slider="__room" data-fk="s-__room" role="slider" tabindex="0" aria-label="${esc(t('room_brightness'))}" aria-valuemin="1" aria-valuemax="100" aria-valuenow="${avg}">
+  <div class="fill" style="width:${avg}%"></div>
+  <div class="lbl"><span>${svg(ICONS.sun, 18)}${esc(t('room_brightness'))}</span><span data-bri-label="__room">${lit.length ? avg + ' %' : esc(t('off'))}</span></div>
+</div>`;
+      }
+      return `
+<header class="header ${lit.length ? 'lit' : ''}" style="${style}">
+  <div class="hrow">
+    <div class="ricon">${areaIcon}</div>
+    <div class="title"><h1>${esc(title)}</h1>${meta ? `<p>${esc(meta)}</p>` : ''}</div>
+    ${lights.length ? `<button class="switch" data-action="room" data-fk="room" aria-pressed="${lit.length > 0}" aria-label="${esc(t('toggle_room', { name: title }))}"><span></span></button>` : ''}
+  </div>
+  ${controls}
+</header>`;
+    }
+
+    _renderScenes(ids, areaName, anyOn) {
+      const h = this._hass;
+      // The scene activated last counts as active while lights are on.
+      let active = null;
+      if (anyOn) {
+        let best = 0;
+        for (const id of ids) {
+          const ts = Date.parse(h.states[id].state);
+          if (!Number.isNaN(ts) && ts > best) { best = ts; active = id; }
+        }
+      }
+      const items = ids.map((id) => {
+        const name = shortName(h, id, areaName);
+        return `<button class="scene" data-action="scene" data-id="${esc(id)}" data-fk="sc-${esc(id)}" aria-pressed="${id === active}">
+  <span class="dot" style="background:${esc(gradient(sceneColors(this._config, id, name)))}"></span>
+  <span class="nm">${esc(name)}</span></button>`;
+      }).join('');
+      return `<section><h2>${esc(this._t('scenes'))}</h2><div class="scenes">${items}</div></section>`;
+    }
+
+    _renderTile(l) {
+      const t = this._t;
+      const canExpand = (l.caps.color || l.caps.ct) && !l.unavailable;
+      const ex = canExpand && this._expanded === l.id;
+      const sub = l.unavailable ? t('unavailable') : !l.on ? t('off') : l.caps.dim ? l.bri + ' %' : t('on');
+      const style = l.on ? `background:${l.bg};color:${l.fg}` : '';
+      const dis = l.unavailable ? 'disabled' : '';
+      const icon = iconHtml(this._hass, l.id, 'bulb', 26);
+      const text = `<span class="txt"><span class="nm1">${esc(l.name)}</span><span class="sub" data-bri-label="${esc(l.id)}">${esc(sub)}</span></span>`;
+      const main = canExpand
+        ? `<button class="tmain" data-action="expand" data-id="${esc(l.id)}" data-fk="x-${esc(l.id)}" aria-expanded="${ex}">${icon}${text}${svg(ICONS.chevron, 18, 'class="chev"')}</button>`
+        : `<div class="tmain">${icon}${text}</div>`;
+      const label = t(l.on ? 'turn_off' : 'turn_on', { name: l.name });
+
+      let control;
+      if (l.caps.dim) {
+        control = `<div class="slider" data-slider="${esc(l.id)}" data-fk="s-${esc(l.id)}" role="slider" tabindex="${l.unavailable ? -1 : 0}" aria-disabled="${l.unavailable}" aria-label="${esc(t('brightness', { name: l.name }))}" aria-valuemin="1" aria-valuemax="100" aria-valuenow="${l.bri}"><div class="fill" style="width:${l.bri}%"></div></div>`;
+      } else {
+        control = `<div class="hint">${esc(t('on_off_only'))}</div>`;
+      }
+
+      let panel = '';
+      if (ex) {
+        const a = l.st.attributes;
+        const parts = [];
+        if (l.caps.ct) {
+          const whites = WHITES.filter((k) => k >= l.caps.kMin - 50 && k <= l.caps.kMax + 50);
+          const sel = (k) => l.on && a.color_mode === 'color_temp' && Math.abs((a.color_temp_kelvin || 0) - k) < 300;
+          parts.push(`<span class="plabel">${esc(t('whites'))} · ${l.caps.kMin}–${l.caps.kMax} K</span>
+<div class="whites">${whites.map((k) => `<button data-action="ct" data-id="${esc(l.id)}" data-k="${k}" data-fk="ct-${esc(l.id)}-${k}" aria-pressed="${sel(k)}" aria-label="${k} K" style="background:${hex(mixWhite(kelvinToRgb(k), 0.25))}"></button>`).join('')}</div>`);
+        }
+        if (l.caps.color) {
+          const hs = a.hs_color;
+          const sel = ([hh, ss]) => l.on && Array.isArray(hs) && a.color_mode !== 'color_temp' &&
+            Math.min(Math.abs(hs[0] - hh), 360 - Math.abs(hs[0] - hh)) < 14 && Math.abs(hs[1] - ss) < 20;
+          parts.push(`<span class="plabel">${esc(t('colors'))}</span>
+<div class="colors">${COLORS.map((c) => `<button data-action="hs" data-id="${esc(l.id)}" data-h="${c[0]}" data-s="${c[1]}" data-fk="hs-${esc(l.id)}-${c[0]}" aria-pressed="${sel(c)}" aria-label="${esc(t('colors'))} ${c[0]}°" style="background:${hex(mixWhite(hsToRgb(c[0], c[1]), 0.1))}"></button>`).join('')}</div>`);
+        }
+        panel = `<div class="panel">${parts.join('')}</div>`;
+      }
+
+      return `<div class="tile ${l.on ? 'on' : ''} ${ex ? 'wide' : ''} ${l.unavailable ? 'unavail' : ''}" style="${style}">
+  <div class="thead">${main}<button class="pwr" data-action="toggle" data-id="${esc(l.id)}" data-fk="p-${esc(l.id)}" aria-pressed="${l.on}" aria-label="${esc(label)}" ${dis}>${svg(ICONS.power, 20)}</button></div>
+  ${control}${panel}
+</div>`;
+    }
+
+    _renderDevice(id, areaName) {
+      const h = this._hass;
+      const t = this._t;
+      const st = h.states[id];
+      const d = domainOf(id);
+      const name = shortName(h, id, areaName);
+      const unavailable = st.state === 'unavailable';
+      if (d === 'cover') {
+        const f = st.attributes.supported_features || 0;
+        const btn = (svc, icon, key, bit) => ((f & bit) || !f)
+          ? `<button data-action="cover" data-svc="${svc}" data-id="${esc(id)}" data-fk="cv-${svc}-${esc(id)}" aria-label="${esc(t(key, { name }))}" ${unavailable ? 'disabled' : ''}>${svg(ICONS[icon], 18)}</button>` : '';
+        return `<div class="row ${st.state === 'open' ? 'active' : ''}">
+  <span class="dicon">${iconHtml(h, id, 'shutter', 20)}</span>
+  <span class="txt"><span class="nm1">${esc(name)}</span><span class="sub">${esc(this._fmt(id))}</span></span>
+  <div class="cbtns">${btn('open_cover', 'up', 'open', 1)}${btn('stop_cover', 'stop', 'stop', 8)}${btn('close_cover', 'down', 'close', 2)}</div>
+</div>`;
+      }
+      const on = st.state === 'on';
+      const icon = d === 'fan' ? 'fan' : d === 'input_boolean' ? 'toggle' : 'plug';
+      return `<div class="row ${on ? 'active' : ''}">
+  <span class="dicon">${iconHtml(h, id, icon, 20)}</span>
+  <span class="txt"><span class="nm1">${esc(name)}</span><span class="sub">${esc(this._fmt(id))}</span></span>
+  <button class="switch sm" data-action="toggle" data-id="${esc(id)}" data-fk="t-${esc(id)}" aria-pressed="${on}" aria-label="${esc(t(on ? 'turn_off' : 'turn_on', { name }))}" ${unavailable ? 'disabled' : ''}><span></span></button>
+</div>`;
+    }
+
+    _renderSensor(id, areaName) {
+      const name = shortName(this._hass, id, areaName);
+      return `<div class="sensor"><span class="sub">${esc(name)}</span><span class="val">${esc(this._fmt(id))}</span></div>`;
+    }
+
+    _fmt(id) {
+      const st = this._hass.states[id];
+      if (!st) return '';
+      if (typeof this._hass.formatEntityState === 'function') return this._hass.formatEntityState(st);
+      const unit = st.attributes.unit_of_measurement;
+      return unit ? `${st.state} ${unit}` : st.state;
+    }
+
+    // ---------------------------------------------------------------- actions
+
+    _call(domain, service, data) {
+      this.dispatchEvent(new CustomEvent('haptic', { detail: 'light', bubbles: true, composed: true }));
+      return this._hass.callService(domain, service, data);
+    }
+
+    _roomLights() {
+      return this._ents.lights.filter((id) => {
+        const s = this._hass.states[id].state;
+        return s !== 'unavailable' && s !== 'unknown';
+      });
+    }
+
+    _onClick(ev) {
+      const el = ev.composedPath().find((n) => n.dataset && n.dataset.action);
+      if (!el || el.disabled) return;
+      const { action, id } = el.dataset;
+      switch (action) {
+        case 'expand':
+          this._expanded = this._expanded === id ? null : id;
+          this._sig = '';
+          this._update();
+          break;
+        case 'toggle':
+          if (domainOf(id) === 'light') this._call('light', 'toggle', { entity_id: id });
+          else this._call('homeassistant', 'toggle', { entity_id: id });
+          break;
+        case 'room': {
+          const ids = this._roomLights();
+          const anyOn = ids.some((i) => this._hass.states[i].state === 'on');
+          if (ids.length) this._call('light', anyOn ? 'turn_off' : 'turn_on', { entity_id: ids });
+          break;
+        }
+        case 'scene':
+          this._call('scene', 'turn_on', { entity_id: id });
+          break;
+        case 'ct':
+          this._call('light', 'turn_on', { entity_id: id, color_temp_kelvin: Number(el.dataset.k) });
+          break;
+        case 'hs':
+          this._call('light', 'turn_on', { entity_id: id, hs_color: [Number(el.dataset.h), Number(el.dataset.s)] });
+          break;
+        case 'cover':
+          this._call('cover', el.dataset.svc, { entity_id: id });
+          break;
+        default:
+          break;
+      }
+    }
+
+    // Sliders: own pointer handling so a swipe anywhere on the bar works on every device.
+    _sliderFrom(ev) {
+      return ev.composedPath().find((n) => n.dataset && n.dataset.slider);
+    }
+
+    _pctAt(el, clientX) {
+      const r = el.getBoundingClientRect();
+      return clamp(Math.round(((clientX - r.left) / r.width) * 100), 1, 100);
+    }
+
+    _setSlider(el, pct) {
+      el.setAttribute('aria-valuenow', String(pct));
+      const fill = el.querySelector('.fill');
+      if (fill) fill.style.width = pct + '%';
+      const label = this.shadowRoot.querySelector(`[data-bri-label="${CSS.escape(el.dataset.slider)}"]`);
+      if (label) label.textContent = pct + ' %';
+    }
+
+    _commitSlider(el) {
+      const pct = Number(el.getAttribute('aria-valuenow'));
+      const id = el.dataset.slider;
+      if (id === '__room') {
+        const ids = this._roomLights();
+        const on = ids.filter((i) => this._hass.states[i].state === 'on');
+        const target = on.length ? on : ids;
+        if (target.length) this._call('light', 'turn_on', { entity_id: target, brightness_pct: pct });
+      } else {
+        this._call('light', 'turn_on', { entity_id: id, brightness_pct: pct });
+      }
+    }
+
+    _onPointerDown(ev) {
+      const el = this._sliderFrom(ev);
+      if (!el || el.getAttribute('aria-disabled') === 'true' || ev.button > 0) return;
+      this._drag = { el, pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY, active: ev.pointerType === 'mouse' };
+      try { el.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
+      if (this._drag.active) {
+        el.classList.add('dragging');
+        this._setSlider(el, this._pctAt(el, ev.clientX));
+      }
+    }
+
+    _onPointerMove(ev) {
+      const d = this._drag;
+      if (!d || d.pointerId !== ev.pointerId) return;
+      if (!d.active) {
+        // On touch, start only once the finger clearly moves sideways; vertical swipes scroll the page.
+        if (Math.abs(ev.clientX - d.startX) < 6) return;
+        d.active = true;
+        d.el.classList.add('dragging');
+      }
+      this._setSlider(d.el, this._pctAt(d.el, ev.clientX));
+    }
+
+    _onPointerUp(ev, commit) {
+      const d = this._drag;
+      if (!d || d.pointerId !== ev.pointerId) return;
+      this._drag = null;
+      d.el.classList.remove('dragging');
+      if (commit) {
+        // A tap without movement sets the value where it landed.
+        if (!d.active) this._setSlider(d.el, this._pctAt(d.el, ev.clientX));
+        this._commitSlider(d.el);
+      }
+      if (this._pending || !commit) {
+        this._pending = false;
+        this._sig = '';
+        this._update();
+      }
+    }
+
+    _onKeyDown(ev) {
+      const el = this._sliderFrom(ev);
+      if (!el || el.getAttribute('aria-disabled') === 'true') return;
+      const now = Number(el.getAttribute('aria-valuenow')) || 0;
+      const steps = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -10, PageUp: 10 };
+      let next;
+      if (ev.key in steps) next = now + steps[ev.key];
+      else if (ev.key === 'Home') next = 1;
+      else if (ev.key === 'End') next = 100;
+      else return;
+      ev.preventDefault();
+      this._setSlider(el, clamp(next, 1, 100));
+      clearTimeout(this._keyTimer);
+      this._keyTimer = setTimeout(() => this._commitSlider(el), 350);
+    }
+  }
+
+  // ---------------------------------------------------------------- the editor
+
+  const EDITOR_CSS = `
+:host{display:block;--hrc-accent:var(--hue-room-card-accent,#ffb347);color:var(--primary-text-color)}
+.ed{display:flex;flex-direction:column;gap:22px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--secondary-text-color)}
+input[type=text],select{height:44px;border-radius:10px;border:1px solid var(--divider-color,rgba(127,127,127,.4));background:var(--card-background-color,transparent);color:var(--primary-text-color);padding:0 12px;font:inherit;font-size:15px}
+.box{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:var(--secondary-background-color,rgba(127,127,127,.12))}
+.box .t{flex:1;min-width:0}
+.t b{display:block;font-size:15px;font-weight:600}
+.t small{display:block;font-size:13px;color:var(--secondary-text-color)}
+h3{margin:0;font-size:16px;font-weight:600}
+h4{margin:6px 0 6px;font-size:12px;font-weight:600;color:var(--secondary-text-color);text-transform:uppercase;letter-spacing:.06em}
+p.hint{margin:4px 0 0;font-size:13px;color:var(--secondary-text-color)}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.hd span{font-size:13px;color:var(--secondary-text-color)}
+.list{display:flex;flex-direction:column;gap:4px}
+.item{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:var(--secondary-background-color,rgba(127,127,127,.12));cursor:pointer}
+.item.off{opacity:.6}
+.item.locked{cursor:default;opacity:.6}
+.item .t b{font-size:14px}
+.item .t small{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--hrc-accent);flex-shrink:0;cursor:pointer}
+.badge{font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;white-space:nowrap;background:rgba(127,127,127,.2)}
+.b-color{background:rgba(160,130,255,.25)}.b-ct{background:rgba(255,200,120,.28)}.b-dim{background:rgba(255,190,110,.18)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;border-radius:18px;background:rgba(127,127,127,.2);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+.chip button{width:30px;height:30px;border-radius:50%;border:0;background:none;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0}
+.add button,.btn{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--hrc-accent);color:#141414;font:inherit;font-weight:600;cursor:pointer}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.checks label{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 10px;border-radius:10px;background:var(--secondary-background-color,rgba(127,127,127,.12));cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hrc-accent);outline-offset:2px}
+`;
+
+  class HueRoomCardEditor extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' });
+      const root = this.shadowRoot;
+      root.addEventListener('change', (ev) => this._onChange(ev));
+      root.addEventListener('click', (ev) => this._onClick(ev));
+      root.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' && ev.target && ev.target.dataset && ev.target.dataset.k === 'add_input') {
+          ev.preventDefault();
+          this._addInclude();
+        }
+      });
+    }
+
+    setConfig(config) {
+      this._config = { ...config };
+      this._render();
+    }
+
+    set hass(hass) {
+      const first = !this._hass;
+      this._hass = hass;
+      if (first) {
+        this._render();
+        this._loadPicker();
+      }
+      if (this._picker) this._picker.hass = hass;
+    }
+
+    // HA loads its entity picker lazily; borrowing the entities card editor makes it available.
+    async _loadPicker() {
+      if (customElements.get('ha-entity-picker') || !window.loadCardHelpers) return;
+      try {
+        const helpers = await window.loadCardHelpers();
+        const card = await helpers.createCardElement({ type: 'entities', entities: [] });
+        if (card && card.constructor.getConfigElement) await card.constructor.getConfigElement();
+        if (customElements.get('ha-entity-picker')) this._render();
+      } catch (_) { /* fall back to the text field */ }
+    }
+
+    _emit(config) {
+      const clean = { ...config };
+      if (clean.auto_entities !== false) delete clean.auto_entities;
+      for (const k of ['exclude_entities', 'include_entities']) if (Array.isArray(clean[k]) && !clean[k].length) delete clean[k];
+      for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (clean[k] !== false) delete clean[k];
+      if (!clean.name) delete clean.name;
+      if (Number(clean.columns) === 2 || !clean.columns) delete clean.columns;
+      this._config = clean;
+      this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: clean }, bubbles: true, composed: true }));
+      this._render();
+    }
+
+    _onChange(ev) {
+      const el = ev.target;
+      const k = el && el.dataset && el.dataset.k;
+      if (!k || k === 'add_input') return;
+      const c = { ...this._config };
+      if (k === 'name') c.name = el.value.trim();
+      else if (k === 'area') {
+        c.area = el.value;
+        delete c.exclude_entities;
+      } else if (k === 'auto') c.auto_entities = el.checked;
+      else if (k === 'columns') c.columns = Number(el.value);
+      else if (k.startsWith('show_')) c[k] = el.checked;
+      else if (k === 'entity') {
+        const id = el.dataset.id;
+        const ex = new Set(c.exclude_entities || []);
+        if (el.checked) ex.delete(id); else ex.add(id);
+        c.exclude_entities = [...ex];
+      } else return;
+      this._emit(c);
+    }
+
+    _onClick(ev) {
+      const el = ev.composedPath().find((n) => n.dataset && n.dataset.act);
+      if (!el) return;
+      if (el.dataset.act === 'remove') {
+        const id = el.dataset.id;
+        this._emit({ ...this._config, include_entities: (this._config.include_entities || []).filter((x) => x !== id) });
+      } else if (el.dataset.act === 'add') {
+        this._addInclude();
+      }
+    }
+
+    _addInclude(value) {
+      const input = this.shadowRoot.querySelector('[data-k="add_input"]');
+      const id = (value != null ? value : (input ? input.value : '')).trim();
+      if (!id || !this._hass.states[id] || !classify(id)) {
+        if (input && id) input.setAttribute('aria-invalid', 'true');
+        return;
+      }
+      const list = this._config.include_entities || [];
+      if (!list.includes(id)) this._emit({ ...this._config, include_entities: [...list, id] });
+    }
+
+    _render() {
+      if (!this._hass || !this._config) return;
+      const h = this._hass;
+      const c = this._config;
+      const t = translator(h);
+      const active = this.shadowRoot.activeElement;
+      const focusKey = active && active.dataset ? (active.dataset.k + (active.dataset.id || '')) : null;
+
+      const areas = allAreas(h);
+      const area = areaInfo(h, c.area);
+      const auto = c.auto_entities !== false;
+      const excluded = new Set(c.exclude_entities || []);
+
+      let found = '';
+      if (c.area && auto) {
+        const items = discover(h, c);
+        const groups = { lights: [], scenes: [], devices: [], sensors: [] };
+        for (const f of items) groups[f.section].push(f);
+        const total = items.length;
+        const shown = items.filter((f) => !f.skip && !excluded.has(f.id)).length;
+        const titles = { lights: t('lights'), scenes: t('scenes'), devices: t('devices'), sensors: t('sensors') };
+        const badge = (f) => {
+          if (f.skip) return [t('b_' + f.skip), ''];
+          if (f.section === 'lights') {
+            const k = lightCaps(h.states[f.id]).kind;
+            return [t('b_' + k), 'b-' + k];
+          }
+          return [t(f.section === 'scenes' ? 'b_scene' : f.section === 'devices' ? 'b_device' : 'b_sensor'), ''];
+        };
+        const list = Object.keys(groups).filter((g) => groups[g].length).map((g) => `
+<h4>${esc(titles[g])} (${groups[g].length})</h4>
+<div class="list">${groups[g].map((f) => {
+          const inc = !f.skip && !excluded.has(f.id);
+          const [b, cls] = badge(f);
+          return `<label class="item ${f.skip ? 'locked' : inc ? '' : 'off'}">
+  <input type="checkbox" data-k="entity" data-id="${esc(f.id)}" ${inc ? 'checked' : ''} ${f.skip ? 'disabled' : ''}>
+  <span class="t"><b>${esc(shortName(h, f.id, area && area.name))}</b><small>${esc(f.id)}</small></span>
+  <span class="badge ${cls}">${esc(b)}</span>
+</label>`;
+        }).join('')}</div>`).join('');
+        found = `<section>
+  <div class="hd"><h3>${esc(t('e_found'))}</h3><span>${esc(t('e_shown', { n: shown, total }))}</span></div>
+  <p class="hint">${esc(t('e_found_hint'))}</p>
+  ${list}
+</section>`;
+      }
+
+      const includes = (c.include_entities || []).map((id) =>
+        `<span class="chip">${esc(id)}<button data-act="remove" data-id="${esc(id)}" aria-label="${esc(t('e_remove', { name: id }))}">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 14)}</button></span>`).join('');
+      const usePicker = !!customElements.get('ha-entity-picker');
+      const options = Object.keys(h.states).filter((id) => classify(id)).sort()
+        .map((id) => `<option value="${esc(id)}">${esc(nameOf(h, id))}</option>`).join('');
+      const adder = usePicker
+        ? '<div data-picker></div>'
+        : `<div class="add"><input type="text" list="hrc-ents" data-k="add_input" placeholder="${esc(t('e_add_placeholder'))}" aria-label="${esc(t('e_include'))}"><datalist id="hrc-ents">${options}</datalist><button data-act="add">${esc(t('e_add'))}</button></div>`;
+
+      const showBox = (k, label) => `<label><input type="checkbox" data-k="${k}" ${c[k] !== false ? 'checked' : ''}>${esc(label)}</label>`;
+
+      this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>
+<div class="ed">
+  <label class="f">${esc(t('e_name'))}
+    <input type="text" data-k="name" value="${esc(c.name || '')}" placeholder="${esc((area && area.name) || t('e_name_hint'))}">
+  </label>
+  <label class="f">${esc(t('e_area'))}
+    <select data-k="area">
+      <option value="" ${!c.area ? 'selected' : ''}>${esc(t('e_area_none'))}</option>
+      ${areas.map((a) => `<option value="${esc(a.area_id)}" ${a.area_id === c.area ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
+    </select>
+  </label>
+  <label class="box">
+    <span class="t"><b>${esc(t('e_auto'))}</b><small>${esc(t('e_auto_hint'))}</small></span>
+    <input type="checkbox" data-k="auto" ${auto ? 'checked' : ''}>
+  </label>
+  ${found}
+  <section>
+    <h3>${esc(t('e_include'))}</h3>
+    <p class="hint">${esc(t('e_include_hint'))}</p>
+    <div class="chips" style="margin-top:10px">${includes}</div>
+    <div style="margin-top:10px">${adder}</div>
+  </section>
+  <section>
+    <h3>${esc(t('e_sections'))}</h3>
+    <div class="checks" style="margin-top:10px">
+      ${showBox('show_scenes', t('scenes'))}${showBox('show_lights', t('lights'))}
+      ${showBox('show_devices', t('devices'))}${showBox('show_sensors', t('sensors'))}
+    </div>
+  </section>
+  <label class="f">${esc(t('e_columns'))}
+    <select data-k="columns">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(c.columns || 2) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  </label>
+</div>`;
+
+      if (usePicker) {
+        const slot = this.shadowRoot.querySelector('[data-picker]');
+        const picker = document.createElement('ha-entity-picker');
+        picker.hass = h;
+        picker.label = t('e_add');
+        picker.includeDomains = Object.keys(SECTION_BY_DOMAIN);
+        picker.addEventListener('value-changed', (ev) => {
+          const v = ev.detail && ev.detail.value;
+          if (v) this._addInclude(v);
+        });
+        slot.appendChild(picker);
+        this._picker = picker;
+      } else {
+        this._picker = null;
+      }
+
+      if (focusKey) {
+        const el = [...this.shadowRoot.querySelectorAll('[data-k]')].find((n) => (n.dataset.k + (n.dataset.id || '')) === focusKey);
+        if (el) el.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- registration
+
+  if (!customElements.get(CARD_TAG)) customElements.define(CARD_TAG, HueRoomCard);
+  if (!customElements.get(EDITOR_TAG)) customElements.define(EDITOR_TAG, HueRoomCardEditor);
+
+  window.customCards = window.customCards || [];
+  if (!window.customCards.some((c) => c.type === CARD_TAG)) {
+    window.customCards.push({
+      type: CARD_TAG,
+      name: 'Hue Room Card',
+      description: 'Lights, scenes, switches and sensors of a room in the style of the Hue app, every control inline.',
+      preview: true,
+      documentationURL: 'https://github.com/Pfillip/custom-hue-card#readme',
+      // Offered in the card picker for a light that belongs to a room.
+      getEntitySuggestion: (hass, entityId) => {
+        if (domainOf(entityId) !== 'light') return null;
+        const area = areaOf(hass, entityId);
+        return area ? { config: { type: 'custom:' + CARD_TAG, area } } : null;
+      }
+    });
+  }
+
+  console.info(`%c HUE-ROOM-CARD %c ${VERSION} `, 'color:#141414;background:#ffb347;font-weight:700', 'color:#ffb347;background:#141414');
+})();
