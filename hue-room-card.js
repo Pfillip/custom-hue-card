@@ -525,6 +525,44 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
     .replace(/§/g, 'px'))).join('\n');
   const CARD_STYLES = scaleCss(CARD_CSS);
 
+  // ---------------------------------------------------------------- updating the DOM in place
+
+  // Brings `parent`'s children in line with the markup in `html`, touching only what differs.
+  // Elements that stay keep their identity: focus, a half-done tap, ha-icon instances and the
+  // scroll position of the scene row survive an update, and the layout does not shift.
+  // Replacing everything with innerHTML on each state change made Safari/iOS jump to the top.
+  function morph(parent, html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = html;
+    morphChildren(parent, tpl.content);
+  }
+  function morphChildren(parent, next) {
+    const before = Array.from(parent.childNodes);
+    const after = Array.from(next.childNodes);
+    after.forEach((node, i) => {
+      const old = before[i];
+      if (!old) {
+        parent.appendChild(node);
+      } else if (old.nodeType !== node.nodeType || old.nodeName !== node.nodeName) {
+        parent.replaceChild(node, old);
+      } else if (old.nodeType === Node.ELEMENT_NODE) {
+        morphAttributes(old, node);
+        morphChildren(old, node);
+      } else if (old.nodeValue !== node.nodeValue) {
+        old.nodeValue = node.nodeValue;
+      }
+    });
+    for (let i = after.length; i < before.length; i++) before[i].remove();
+  }
+  function morphAttributes(old, next) {
+    for (const { name } of Array.from(old.attributes)) {
+      // A fitted name's font size is set by _fitNames, not by the markup: leave it.
+      if (name === 'style' && old._fit && !next.hasAttribute('style')) continue;
+      if (!next.hasAttribute(name)) old.removeAttribute(name);
+    }
+    for (const { name, value } of Array.from(next.attributes)) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+  }
+
   // ---------------------------------------------------------------- the card
 
   class HueRoomCard extends HTMLElement {
@@ -632,8 +670,6 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const t = translator(h);
       this._t = t;
       const area = areaInfo(h, c.area);
-      const focusKey = this.shadowRoot.activeElement && this.shadowRoot.activeElement.dataset
-        ? this.shadowRoot.activeElement.dataset.fk : null;
 
       let body;
       if (!c.area && !(c.include_entities || []).length) {
@@ -651,45 +687,76 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
         this._card = this.shadowRoot.querySelector('ha-card');
       }
       const card = this._card;
-      card.setAttribute('lang', ((h.locale && h.locale.language) || h.language || 'en').replace(/[^a-zA-Z-]/g, ''));
-      card.style.setProperty('--hrc-cols', String(clamp(Number(c.columns) || 2, 1, 4)));
-      card.style.setProperty('--hrc-s', String(percent(c.scale, 60, 140, SIZE_DEFAULTS.scale)));
-      card.style.setProperty('--hrc-fs', String(percent(c.font_scale, 70, 160)));
-      card.innerHTML = body;
+      let restyled = false;
+      const set = (prop, value) => {
+        if (card.style.getPropertyValue(prop) === value) return;
+        card.style.setProperty(prop, value);
+        restyled = true;
+      };
+      const lang = ((h.locale && h.locale.language) || h.language || 'en').replace(/[^a-zA-Z-]/g, '');
+      if (card.getAttribute('lang') !== lang) card.setAttribute('lang', lang);
+      set('--hrc-cols', String(clamp(Number(c.columns) || 2, 1, 4)));
+      set('--hrc-s', String(percent(c.scale, 60, 140, SIZE_DEFAULTS.scale)));
+      set('--hrc-fs', String(percent(c.font_scale, 70, 160)));
 
-      if (focusKey) {
-        const el = this.shadowRoot.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
-        if (el) el.focus({ preventScroll: true });
+      // Most updates (a sensor's last_updated, a value that formats the same) change nothing
+      // visible: leave the DOM alone then. Otherwise change only what differs. Names are fitted
+      // again when the markup or the size changed.
+      const changed = body !== this._body;
+      if (changed) {
+        this._body = body;
+        morph(card, body);
       }
-      this._fitNames();
+      if (changed || restyled) this._fitNames();
     }
 
     // A single long word ("Schreibtischlampe") must not break in the middle where the browser
     // cannot hyphenate (Chrome on Windows has no German dictionary). Shrink that name's text a
     // little, down to 80 %, so its longest word fits; only beyond that does it break.
+    // Measures with a canvas, so fitting never adds anything to the card's DOM, and only names
+    // whose text or width changed since the last fit are measured again.
     _fitNames() {
+      const ctx = (this._measure = this._measure || document.createElement('canvas').getContext('2d'));
       for (const el of this.shadowRoot.querySelectorAll('.nm1.wrap, .scene .nm')) {
-        el.style.fontSize = '';
-        const available = el.clientWidth;
-        const word = el.textContent.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
-        if (!available || word.length < 8) continue;
-        const probe = document.createElement('span');
-        probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
-        probe.textContent = word;
-        el.appendChild(probe);
-        const needed = probe.offsetWidth;
-        probe.remove();
-        if (needed > available) {
-          const size = parseFloat(getComputedStyle(el).fontSize);
-          el.style.fontSize = `${Math.max(size * 0.8, size * (available / needed) - 0.2)}px`;
+        const text = el.textContent;
+        const word = text.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
+        if (word.length < 8) {
+          if (el.style.fontSize) el.style.fontSize = '';
+          el._fit = null;
+          continue;
         }
+        const fitted = el.style.fontSize;
+        if (fitted) el.style.fontSize = '';
+        const available = el.clientWidth;
+        const cs = getComputedStyle(el);
+        // Text, room and natural font size (it follows scale and font_scale) decide the fit.
+        const key = `${text}|${available}|${cs.fontSize}|${cs.fontFamily}`;
+        if (el._fit && el._fit.key === key) {
+          if (el._fit.size) el.style.fontSize = el._fit.size;
+          continue;
+        }
+        let size = '';
+        if (available && ctx) {
+          ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          const needed = ctx.measureText(word).width;
+          if (needed > available) {
+            const natural = parseFloat(cs.fontSize);
+            size = `${Math.max(natural * 0.8, natural * (available / needed) - 0.2).toFixed(2)}px`;
+          }
+        }
+        el._fit = { key, size };
+        if (size) el.style.fontSize = size;
       }
     }
 
     connectedCallback() {
-      // Re-fit names when the card changes width (layout, sidebar, rotation).
+      // Re-fit names when the card changes width (layout, sidebar, rotation). Only on a change
+      // of width: a change of height alone never changes how a name fits.
       if (!this._resize && window.ResizeObserver) {
-        this._resize = new ResizeObserver(() => {
+        this._resize = new ResizeObserver((entries) => {
+          const width = Math.round(entries[0].contentRect.width);
+          if (width === this._width) return;
+          this._width = width;
           cancelAnimationFrame(this._fitFrame);
           this._fitFrame = requestAnimationFrame(() => this._fitNames());
         });
