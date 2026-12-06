@@ -205,8 +205,9 @@
 
   // ---------------------------------------------------------------- icons (own stroke icons)
 
+  // Icons follow the card's `scale` (--hrc-s); the editor sets no scale, so its icons keep their size.
   const svg = (body, size = 24, extra = '') =>
-    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${body}</svg>`;
+    `<svg width="${size}" height="${size}" style="width:calc(${size}px * var(--hrc-s, 1));height:calc(${size}px * var(--hrc-s, 1))" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${body}</svg>`;
   const ICONS = {
     room: '<path d="M4 18v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3"/><path d="M3 18h18M5 18v2M19 18v2"/>',
     bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
@@ -227,7 +228,7 @@
     const st = id && hass.states[id];
     const custom = (reg && reg.icon) || (st && st.attributes.icon);
     if (custom && customElements.get('ha-icon')) {
-      return `<ha-icon icon="${esc(custom)}" style="--mdc-icon-size:${size}px"></ha-icon>`;
+      return `<ha-icon icon="${esc(custom)}" style="--mdc-icon-size:calc(${size}px * var(--hrc-s, 1))"></ha-icon>`;
     }
     return svg(ICONS[fallback], size);
   }
@@ -457,7 +458,7 @@ button:focus-visible,.slider:focus-visible{outline:2px solid var(--hrc-accent);o
 .switch.sm{width:52px;height:30px;border-radius:15px}
 .switch.sm span{width:24px;height:24px}
 .switch.sm[aria-pressed="true"] span{transform:translateX(22px)}
-.slider{position:relative;height:32px;border-radius:10px;background:var(--hrc-chip);overflow:hidden;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
+.slider{position:relative;height:32px;border-radius:10px;background:var(--hrc-chip);overflow:hidden;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .slider .fill{position:absolute;left:0;top:0;bottom:0;background:var(--hrc-off);pointer-events:none;transition:width .15s}
 .slider.dragging .fill{transition:none}
 .on .slider,.lit .slider{background:rgba(0,0,0,.13)}
@@ -512,9 +513,17 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .sensor .val{display:block;font-size:17px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg{padding:16px;color:var(--hrc-sub);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-`
-    // Every text size follows `font_scale` (--hrc-fs); `scale` zooms the whole card.
-    .replace(/font-size:(\d+(?:\.\d+)?)px/g, 'font-size:calc($1px * var(--hrc-fs, 1))');
+`;
+
+  // `scale` (--hrc-s) multiplies every length of the card, `font_scale` (--hrc-fs) every text size
+  // on top. Done with CSS variables, not CSS zoom: zoom changes pointer coordinates differently in
+  // WebKit (iOS app, Safari) than in Chrome, which broke the sliders there. Lines with @container
+  // and @media keep their px, as calc() is not allowed in those conditions.
+  const scaleCss = (css) => css.split('\n').map((line) => (/^\s*@(container|media)/.test(line) ? line : line
+    .replace(/font-size:(\d+(?:\.\d+)?)px/g, 'font-size:calc($1§ * var(--hrc-s, 1) * var(--hrc-fs, 1))')
+    .replace(/(\d+(?:\.\d+)?)px/g, 'calc($1§ * var(--hrc-s, 1))')
+    .replace(/§/g, 'px'))).join('\n');
+  const CARD_STYLES = scaleCss(CARD_CSS);
 
   // ---------------------------------------------------------------- the card
 
@@ -545,6 +554,13 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       root.addEventListener('pointerup', (ev) => this._onPointerUp(ev, true));
       root.addEventListener('pointercancel', (ev) => this._onPointerUp(ev, false));
       root.addEventListener('keydown', (ev) => this._onKeyDown(ev));
+      // iOS (Safari and the app) starts scrolling the page on a touch unless the first touchmove
+      // is cancelled, and then cancels the pointer. So: once a touch on a slider moves sideways,
+      // stop the page from scrolling; a vertical swipe still scrolls.
+      root.addEventListener('touchstart', (ev) => this._onTouchStart(ev), { passive: true });
+      root.addEventListener('touchmove', (ev) => this._onTouchMove(ev), { passive: false });
+      root.addEventListener('touchend', () => { this._touch = null; }, { passive: true });
+      root.addEventListener('touchcancel', () => { this._touch = null; }, { passive: true });
     }
 
     setConfig(config) {
@@ -627,10 +643,19 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       } else {
         body = this._renderCard(area);
       }
-      // zoom scales the card evenly (sizes, gaps, radii); text gets font_scale on top.
-      const lang = ((h.locale && h.locale.language) || h.language || 'en').replace(/[^a-zA-Z-]/g, '');
-      const vars = `--hrc-cols:${clamp(Number(c.columns) || 2, 1, 4)};--hrc-fs:${percent(c.font_scale, 70, 160)};zoom:${percent(c.scale, 60, 140, SIZE_DEFAULTS.scale)}`;
-      this.shadowRoot.innerHTML = `<style>${CARD_CSS}</style><ha-card lang="${lang}" style="${vars}">${body}</ha-card>`;
+      // The ha-card element is made once and kept. Replacing it on every update let the card
+      // collapse to zero height for a moment (ha-card renders its own content asynchronously),
+      // and Safari/iOS, which has no scroll anchoring, then jumped the page to the top.
+      if (!this._card) {
+        this.shadowRoot.innerHTML = `<style>${CARD_STYLES}</style><ha-card></ha-card>`;
+        this._card = this.shadowRoot.querySelector('ha-card');
+      }
+      const card = this._card;
+      card.setAttribute('lang', ((h.locale && h.locale.language) || h.language || 'en').replace(/[^a-zA-Z-]/g, ''));
+      card.style.setProperty('--hrc-cols', String(clamp(Number(c.columns) || 2, 1, 4)));
+      card.style.setProperty('--hrc-s', String(percent(c.scale, 60, 140, SIZE_DEFAULTS.scale)));
+      card.style.setProperty('--hrc-fs', String(percent(c.font_scale, 70, 160)));
+      card.innerHTML = body;
 
       if (focusKey) {
         const el = this.shadowRoot.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
@@ -983,11 +1008,31 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
         if (!d.active) this._setSlider(d.el, this._pctAt(d.el, ev.clientX));
         this._commitSlider(d.el);
       }
+      // A cancelled drag (the page scrolled instead) shows the light's real value again.
       if (this._pending || !commit) {
         this._pending = false;
         this._sig = '';
         this._update();
       }
+    }
+
+    _onTouchStart(ev) {
+      const el = this._sliderFrom(ev);
+      const t = ev.touches && ev.touches[0];
+      this._touch = el && t && ev.touches.length === 1 ? { x: t.clientX, y: t.clientY, horizontal: null } : null;
+    }
+
+    _onTouchMove(ev) {
+      const s = this._touch;
+      const t = ev.touches && ev.touches[0];
+      if (!s || !t) return;
+      if (s.horizontal === null) {
+        const dx = Math.abs(t.clientX - s.x);
+        const dy = Math.abs(t.clientY - s.y);
+        if (dx < 4 && dy < 4) return;
+        s.horizontal = dx > dy;
+      }
+      if (s.horizontal && ev.cancelable) ev.preventDefault();
     }
 
     _onKeyDown(ev) {

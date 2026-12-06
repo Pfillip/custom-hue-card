@@ -15,6 +15,10 @@
 - Lange Szenennamen wie „Sonnenuntergang“ brechen nicht mehr mitten im Wort um.
 
 ### Behoben
+- **iOS (App und Safari): Slider funktionierten nicht, und ein Tipp ließ die Seite an den Anfang springen.** Drei Ursachen:
+  - Die Karte hat bei jeder Änderung auch das `ha-card`-Element neu erzeugt. Das zeichnet seinen Inhalt verzögert, die Karte war dadurch kurz nur 26 px hoch, und Safari (ohne Scroll-Verankerung) sprang an den Seitenanfang. Jetzt bleibt `ha-card` bestehen, nur der Inhalt wird getauscht.
+  - Die Größe (`scale`) lief über CSS `zoom`, das WebKit bei Touch-Koordinaten anders behandelt als Chrome. Jetzt rechnet die Karte alle Maße über CSS-Variablen um; das Aussehen ist pixelgleich.
+  - Bei einer seitlichen Wischbewegung auf einem Slider verhindert die Karte jetzt ausdrücklich das Scrollen der Seite, damit iOS die Geste nicht abbricht. Senkrechtes Wischen scrollt weiter die Seite.
 - Lange Einzelwörter wie „Schreibtischlampe“ brachen in schmalen Kacheln mitten im Wort um („Schreibtischlamp / e“). Die Karte setzt jetzt die Sprache für die Silbentrennung und verkleinert die Schrift eines solchen Namens notfalls etwas (bis 80 %), damit das Wort ganz bleibt. Erst darunter wird umgebrochen.
 
 ### Sicherheit
