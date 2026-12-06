@@ -2,6 +2,14 @@
 
 ## Unveröffentlicht
 
+### Neu
+- **Eigene Anzeigenamen** für jede Entität (`names`). Im Editor über den Stift neben der Entität, auch für zusätzlich eingebundene Entitäten. Ein leerer Name holt den Namen aus Home Assistant zurück. Hilft bei Namen wie „Tasmota-Fussbodenheizung Fussbodenheizung“ oder „Meter Plus 691D Luftfeuchtigkeit“.
+- **Größe der Karte einstellbar** (`scale`, 60–140 %): Kacheln, Abstände, Slider und Schrift werden gemeinsam kleiner oder größer. Im Editor unter „Darstellung“.
+- **Schriftgröße einstellbar** (`font_scale`, 70–160 %), zusätzlich zur Größe.
+
+### Behoben
+- Lange Einzelwörter wie „Schreibtischlampe“ brachen in schmalen Kacheln mitten im Wort um („Schreibtischlamp / e“). Die Karte setzt jetzt die Sprache für die Silbentrennung und verkleinert die Schrift eines solchen Namens notfalls etwas (bis 80 %), damit das Wort ganz bleibt. Erst darunter wird umgebrochen.
+
 ### Sicherheit
 - **Farben aus der Konfiguration werden geprüft**, bevor die Karte sie verwendet (`scene_colors`). Erlaubt sind Hex-Werte (`#rgb`, `#rrggbb`, auch mit Alpha), CSS-Farbnamen, `rgb()`/`hsl()` mit Zahlen und Theme-Variablen wie `var(--red-color)`. Alles andere wird ignoriert, der Szenen-Kreis bekommt dann seine Standardfarben.
 - Werte, die eine Integration für eine Lampe meldet (Farbe, Farbtemperatur, Kelvin-Bereich), gelangen nur noch als Zahlen in die Karte.

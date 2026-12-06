@@ -56,6 +56,13 @@
       e_remove: 'Remove {name}',
       e_sections: 'Sections',
       e_columns: 'Light tiles per row',
+      e_rename: 'Change the display name of {name}',
+      e_display_name: 'Display name',
+      e_display_name_hint: 'Empty: the name from Home Assistant',
+      e_appearance: 'Appearance',
+      e_scale: 'Size',
+      e_font_scale: 'Text size',
+      e_scale_hint: '100 % is the original size. Smaller sizes also make the controls smaller.',
       b_onoff: 'On/off',
       b_dim: 'Dimmable',
       b_ct: 'Whites',
@@ -107,6 +114,13 @@
       e_remove: '{name} entfernen',
       e_sections: 'Bereiche der Karte',
       e_columns: 'Lampen-Kacheln pro Zeile',
+      e_rename: 'Anzeigenamen von {name} ändern',
+      e_display_name: 'Anzeigename',
+      e_display_name_hint: 'Leer: der Name aus Home Assistant',
+      e_appearance: 'Darstellung',
+      e_scale: 'Größe',
+      e_font_scale: 'Schriftgröße',
+      e_scale_hint: '100 % ist die ursprüngliche Größe. Kleinere Werte machen auch die Bedienflächen kleiner.',
       b_onoff: 'Ein/Aus',
       b_dim: 'Dimmbar',
       b_ct: 'Weißtöne',
@@ -281,7 +295,7 @@
     }
     const area = areaInfo(hass, config.area);
     const areaName = area ? area.name : '';
-    out.sort((a, b) => shortName(hass, a.id, areaName).localeCompare(shortName(hass, b.id, areaName)));
+    out.sort((a, b) => displayName(hass, config, a.id, areaName).localeCompare(displayName(hass, config, b.id, areaName)));
     return out;
   }
 
@@ -323,6 +337,16 @@
     }
     return n.charAt(0).toUpperCase() + n.slice(1);
   }
+
+  // A name the user set in `names` wins over the name from Home Assistant.
+  const customName = (config, id) => {
+    const v = config && config.names && config.names[id];
+    return typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : null;
+  };
+  const displayName = (hass, config, id, areaName) => customName(config, id) || shortName(hass, id, areaName);
+
+  // `scale` and `font_scale` are percentages; out-of-range values are pulled back into range.
+  const percent = (v, min, max) => clamp(Math.round(Number(v) || 100), min, max) / 100;
 
   // ---------------------------------------------------------------- light capabilities
 
@@ -445,7 +469,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .nm1{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:block;font-size:13px;color:var(--hrc-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .on .sub,.on .hint,.on .plabel{color:inherit;opacity:.75}
-.nm1.wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;line-height:1.25}
+.nm1.wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;line-height:1.25}
 .row-sub{display:flex;align-items:center;gap:4px}
 .chev{flex-shrink:0;opacity:.7;transition:transform .2s}
 [aria-expanded="true"] .chev{transform:rotate(180deg)}
@@ -472,7 +496,9 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .sensor .val{display:block;font-size:17px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg{padding:16px;color:var(--hrc-sub);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-`;
+`
+    // Every text size follows `font_scale` (--hrc-fs); `scale` zooms the whole card.
+    .replace(/font-size:(\d+(?:\.\d+)?)px/g, 'font-size:calc($1px * var(--hrc-fs, 1))');
 
   // ---------------------------------------------------------------- the card
 
@@ -510,6 +536,9 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       for (const key of ['exclude_entities', 'include_entities']) {
         if (config[key] != null && !Array.isArray(config[key])) throw new Error(`${key} must be a list`);
       }
+      if (config.names != null && (typeof config.names !== 'object' || Array.isArray(config.names))) {
+        throw new Error('names must map entity ids to names, e.g. light.desk: Desk');
+      }
       this._config = {
         auto_entities: true,
         show_scenes: true,
@@ -536,8 +565,9 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const e = this._ents;
       if (!e) return 6;
       const cols = this._config.columns || 2;
-      return 3 + (e.scenes.length ? 2 : 0) + Math.ceil(e.lights.length / cols) * 2 +
+      const rows = 3 + (e.scenes.length ? 2 : 0) + Math.ceil(e.lights.length / cols) * 2 +
         e.devices.length + Math.ceil(e.sensors.length / 3);
+      return Math.max(1, Math.round(rows * percent(this._config.scale, 60, 140)));
     }
 
     getGridOptions() {
@@ -581,12 +611,54 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       } else {
         body = this._renderCard(area);
       }
-      this.shadowRoot.innerHTML = `<style>${CARD_CSS}</style><ha-card style="--hrc-cols:${clamp(Number(c.columns) || 2, 1, 4)}">${body}</ha-card>`;
+      // zoom scales the card evenly (sizes, gaps, radii); text gets font_scale on top.
+      const lang = ((h.locale && h.locale.language) || h.language || 'en').replace(/[^a-zA-Z-]/g, '');
+      const vars = `--hrc-cols:${clamp(Number(c.columns) || 2, 1, 4)};--hrc-fs:${percent(c.font_scale, 70, 160)};zoom:${percent(c.scale, 60, 140)}`;
+      this.shadowRoot.innerHTML = `<style>${CARD_CSS}</style><ha-card lang="${lang}" style="${vars}">${body}</ha-card>`;
 
       if (focusKey) {
         const el = this.shadowRoot.querySelector(`[data-fk="${CSS.escape(focusKey)}"]`);
         if (el) el.focus({ preventScroll: true });
       }
+      this._fitNames();
+    }
+
+    // A single long word ("Schreibtischlampe") must not break in the middle where the browser
+    // cannot hyphenate (Chrome on Windows has no German dictionary). Shrink that name's text a
+    // little, down to 80 %, so its longest word fits; only beyond that does it break.
+    _fitNames() {
+      for (const el of this.shadowRoot.querySelectorAll('.nm1.wrap')) {
+        el.style.fontSize = '';
+        const available = el.clientWidth;
+        const word = el.textContent.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
+        if (!available || word.length < 8) continue;
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap';
+        probe.textContent = word;
+        el.appendChild(probe);
+        const needed = probe.offsetWidth;
+        probe.remove();
+        if (needed > available) {
+          const size = parseFloat(getComputedStyle(el).fontSize);
+          el.style.fontSize = `${Math.max(size * 0.8, size * (available / needed) - 0.2)}px`;
+        }
+      }
+    }
+
+    connectedCallback() {
+      // Re-fit names when the card changes width (layout, sidebar, rotation).
+      if (!this._resize && window.ResizeObserver) {
+        this._resize = new ResizeObserver(() => {
+          cancelAnimationFrame(this._fitFrame);
+          this._fitFrame = requestAnimationFrame(() => this._fitNames());
+        });
+      }
+      if (this._resize) this._resize.observe(this);
+    }
+
+    disconnectedCallback() {
+      if (this._resize) this._resize.disconnect();
+      cancelAnimationFrame(this._fitFrame);
     }
 
     _renderCard(area) {
@@ -626,7 +698,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       return {
         id, st, on, caps, bri, rgb,
         unavailable: st.state === 'unavailable' || st.state === 'unknown',
-        name: shortName(this._hass, id, areaName),
+        name: displayName(this._hass, this._config, id, areaName),
         bg: hex(rgb),
         fg: textFor(rgb)
       };
@@ -682,7 +754,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
         }
       }
       const items = ids.map((id) => {
-        const name = shortName(h, id, areaName);
+        const name = displayName(h, this._config, id, areaName);
         return `<button class="scene" data-action="scene" data-id="${esc(id)}" data-fk="sc-${esc(id)}" aria-pressed="${id === active}">
   <span class="dot" style="background:${esc(gradient(sceneColors(this._config, id, name)))}"></span>
   <span class="nm">${esc(name)}</span></button>`;
@@ -743,7 +815,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const t = this._t;
       const st = h.states[id];
       const d = domainOf(id);
-      const name = shortName(h, id, areaName);
+      const name = displayName(h, this._config, id, areaName);
       const unavailable = st.state === 'unavailable';
       if (d === 'cover') {
         const f = st.attributes.supported_features || 0;
@@ -765,7 +837,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
     }
 
     _renderSensor(id, areaName) {
-      const name = shortName(this._hass, id, areaName);
+      const name = displayName(this._hass, this._config, id, areaName);
       return `<div class="sensor"><span class="sub">${esc(name)}</span><span class="val">${esc(this._fmt(id))}</span></div>`;
     }
 
@@ -933,10 +1005,18 @@ p.hint{margin:4px 0 0;font-size:13px;color:var(--secondary-text-color)}
 .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .hd span{font-size:13px;color:var(--secondary-text-color)}
 .list{display:flex;flex-direction:column;gap:4px}
-.item{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:var(--secondary-background-color,rgba(127,127,127,.12));cursor:pointer}
-.item.off{opacity:.6}
-.item.locked{cursor:default;opacity:.6}
-.item .t{flex:1;min-width:0}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:6px 6px 6px 12px;border-radius:10px;background:var(--secondary-background-color,rgba(127,127,127,.12))}
+.item.off>.t,.item.off>.badge{opacity:.6}
+.item.locked{opacity:.6}
+.item .t{flex:1;min-width:0;cursor:pointer}
+.item.locked .t{cursor:default}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:0;background:none;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:.75}
+.icon-btn:hover,.icon-btn[aria-expanded="true"]{opacity:1;background:rgba(127,127,127,.18)}
+.rename{flex-basis:100%;display:flex;flex-direction:column;gap:4px;padding:2px 6px 6px 30px;font-size:12px;color:var(--secondary-text-color)}
+.rename input{height:38px;font-size:14px}
+.range{display:grid;grid-template-columns:minmax(90px,auto) 1fr 52px;align-items:center;gap:12px;font-size:14px}
+.range input{width:100%;accent-color:var(--hrc-accent);margin:0;height:28px}
+.range output{text-align:right;font-variant-numeric:tabular-nums;color:var(--secondary-text-color)}
 .item .t b{font-size:14px}
 .item .t small{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--hrc-accent);flex-shrink:0;cursor:pointer}
@@ -958,8 +1038,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       super();
       this.attachShadow({ mode: 'open' });
       const root = this.shadowRoot;
+      this._renaming = new Set();
       root.addEventListener('change', (ev) => this._onChange(ev));
       root.addEventListener('click', (ev) => this._onClick(ev));
+      // Show the slider value while it moves; the config changes when it is let go.
+      root.addEventListener('input', (ev) => {
+        const el = ev.target;
+        if (el && el.type === 'range') {
+          const out = root.querySelector(`output[data-for="${el.dataset.k}"]`);
+          if (out) out.textContent = el.value + ' %';
+        }
+      });
       root.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' && ev.target && ev.target.dataset && ev.target.dataset.k === 'add_input') {
           ev.preventDefault();
@@ -1001,6 +1090,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (clean[k] !== false) delete clean[k];
       if (!clean.name) delete clean.name;
       if (Number(clean.columns) === 2 || !clean.columns) delete clean.columns;
+      for (const k of ['scale', 'font_scale']) if (!clean[k] || Number(clean[k]) === 100) delete clean[k];
+      if (clean.names) {
+        const names = {};
+        for (const [id, n] of Object.entries(clean.names)) if (typeof n === 'string' && n.trim()) names[id] = n.trim();
+        if (Object.keys(names).length) clean.names = names; else delete clean.names;
+      }
       this._config = clean;
       this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: clean }, bubbles: true, composed: true }));
       this._render();
@@ -1017,6 +1112,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
         delete c.exclude_entities;
       } else if (k === 'auto') c.auto_entities = el.checked;
       else if (k === 'columns') c.columns = Number(el.value);
+      else if (k === 'scale' || k === 'font_scale') c[k] = Number(el.value);
+      else if (k === 'rename') c.names = { ...(c.names || {}), [el.dataset.id]: el.value };
       else if (k.startsWith('show_')) c[k] = el.checked;
       else if (k === 'entity') {
         const id = el.dataset.id;
@@ -1030,7 +1127,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     _onClick(ev) {
       const el = ev.composedPath().find((n) => n.dataset && n.dataset.act);
       if (!el) return;
-      if (el.dataset.act === 'remove') {
+      if (el.dataset.act === 'rename-toggle') {
+        const id = el.dataset.id;
+        if (this._renaming.has(id)) this._renaming.delete(id); else this._renaming.add(id);
+        this._render();
+        const input = this.shadowRoot.querySelector(`input[data-k="rename"][data-id="${CSS.escape(id)}"]`);
+        if (input) input.focus();
+      } else if (el.dataset.act === 'remove') {
         const id = el.dataset.id;
         this._emit({ ...this._config, include_entities: (this._config.include_entities || []).filter((x) => x !== id) });
       } else if (el.dataset.act === 'add') {
@@ -1061,6 +1164,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       const area = areaInfo(h, c.area);
       const auto = c.auto_entities !== false;
       const excluded = new Set(c.exclude_entities || []);
+      const areaName = area ? area.name : '';
+
+      // A pencil opens a name field right under the entity, in the list itself.
+      const pencil = (id, name) => `<button class="icon-btn" data-act="rename-toggle" data-id="${esc(id)}" aria-expanded="${this._renaming.has(id)}" aria-label="${esc(t('e_rename', { name }))}">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', 16)}</button>`;
+      const renameRow = (id, def) => this._renaming.has(id)
+        ? `<label class="rename">${esc(t('e_display_name'))}<input type="text" data-k="rename" data-id="${esc(id)}" value="${esc(customName(c, id) || '')}" placeholder="${esc(def)}" aria-describedby="hrc-name-hint"></label>`
+        : '';
+      let row = 0;
 
       let found = '';
       if (c.area && auto) {
@@ -1083,11 +1194,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="list">${groups[g].map((f) => {
           const inc = !f.skip && !excluded.has(f.id);
           const [b, cls] = badge(f);
-          return `<label class="item ${f.skip ? 'locked' : inc ? '' : 'off'}">
-  <input type="checkbox" data-k="entity" data-id="${esc(f.id)}" ${inc ? 'checked' : ''} ${f.skip ? 'disabled' : ''}>
-  <span class="t"><b>${esc(shortName(h, f.id, area && area.name))}</b><small>${esc(f.id)}</small></span>
+          const def = shortName(h, f.id, areaName);
+          const cb = `hrc-cb-${row++}`;
+          return `<div class="item ${f.skip ? 'locked' : inc ? '' : 'off'}">
+  <input type="checkbox" id="${cb}" data-k="entity" data-id="${esc(f.id)}" ${inc ? 'checked' : ''} ${f.skip ? 'disabled' : ''}>
+  <label class="t" for="${cb}"><b>${esc(customName(c, f.id) || def)}</b><small>${esc(f.id)}</small></label>
   <span class="badge ${cls}">${esc(b)}</span>
-</label>`;
+  ${f.skip ? '' : pencil(f.id, def)}
+  ${f.skip ? '' : renameRow(f.id, def)}
+</div>`;
         }).join('')}</div>`).join('');
         found = `<section>
   <div class="hd"><h3>${esc(t('e_found'))}</h3><span>${esc(t('e_shown', { n: shown, total }))}</span></div>
@@ -1096,8 +1211,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </section>`;
       }
 
-      const includes = (c.include_entities || []).map((id) =>
-        `<span class="chip">${esc(id)}<button data-act="remove" data-id="${esc(id)}" aria-label="${esc(t('e_remove', { name: id }))}">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 14)}</button></span>`).join('');
+      const includes = (c.include_entities || []).map((id) => {
+        const def = shortName(h, id, areaName);
+        return `<div class="item">
+  <span class="t"><b>${esc(customName(c, id) || def)}</b><small>${esc(id)}</small></span>
+  ${pencil(id, def)}
+  <button class="icon-btn" data-act="remove" data-id="${esc(id)}" aria-label="${esc(t('e_remove', { name: def }))}">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 16)}</button>
+  ${renameRow(id, def)}
+</div>`;
+      }).join('');
+      const range = (k, label, min, max) => {
+        const v = Math.round(percent(c[k], min, max) * 100);
+        return `<div class="range"><label for="hrc-${k}">${esc(label)}</label><input type="range" id="hrc-${k}" data-k="${k}" min="${min}" max="${max}" step="5" value="${v}"><output data-for="${k}" for="hrc-${k}">${v} %</output></div>`;
+      };
       const usePicker = !!customElements.get('ha-entity-picker');
       const options = Object.keys(h.states).filter((id) => classify(id)).sort()
         .map((id) => `<option value="${esc(id)}">${esc(nameOf(h, id))}</option>`).join('');
@@ -1126,8 +1252,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <section>
     <h3>${esc(t('e_include'))}</h3>
     <p class="hint">${esc(t('e_include_hint'))}</p>
-    <div class="chips" style="margin-top:10px">${includes}</div>
+    <div class="list" style="margin-top:10px">${includes}</div>
     <div style="margin-top:10px">${adder}</div>
+    <p class="hint" id="hrc-name-hint">${esc(t('e_display_name_hint'))}</p>
   </section>
   <section>
     <h3>${esc(t('e_sections'))}</h3>
@@ -1136,9 +1263,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       ${showBox('show_devices', t('devices'))}${showBox('show_sensors', t('sensors'))}
     </div>
   </section>
-  <label class="f">${esc(t('e_columns'))}
-    <select data-k="columns">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(c.columns || 2) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
-  </label>
+  <section>
+    <h3>${esc(t('e_appearance'))}</h3>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+      ${range('scale', t('e_scale'), 60, 140)}
+      ${range('font_scale', t('e_font_scale'), 70, 160)}
+    </div>
+    <p class="hint">${esc(t('e_scale_hint'))}</p>
+    <label class="f" style="margin-top:14px">${esc(t('e_columns'))}
+      <select data-k="columns">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(c.columns || 2) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    </label>
+  </section>
 </div>`;
 
       if (usePicker) {

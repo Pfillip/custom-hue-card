@@ -35,6 +35,7 @@
 - 💡 **Tiles that fit each light** – every light shows only what it can do: on/off, brightness, whites within its own kelvin range, or colors.
 - 👆 **Inline instead of popups** – tap a light to expand its whites and colors inside the card. Swipe for brightness, tap a scene to activate it.
 - 🌈 **The Hue look** – the header takes on the colors of the lights that are on, scenes appear as color circles.
+- ✏️ **Your names, your size** – rename any entity, scale the card and its text to fit your dashboard.
 - 🎛️ **Visual editor** – set everything up in the dashboard, YAML is optional. English and German.
 
 <!-- ha-marketplace:exclude-start -->
@@ -73,7 +74,7 @@ type: custom:hue-room-card
 area: living_room
 ```
 
-Everything else is in the visual editor: pick the room, untick single entities, add entities from other rooms, show or hide sections.
+Everything else is in the visual editor: pick the room, untick single entities, rename them, add entities from other rooms, show or hide sections, change size and text size.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/editor.png" alt="The visual editor: title, room picker, a switch to load entities automatically and the list of found entities with check boxes and labels such as Whites, Color, Dimmable, On/off and Light group" width="420">
@@ -92,6 +93,9 @@ Everything else is in the visual editor: pick the room, untick single entities, 
 | `show_lights` | boolean | `true` | Show lights |
 | `show_devices` | boolean | `true` | Show switches and devices |
 | `show_sensors` | boolean | `true` | Show sensors |
+| `names` | mapping | – | Your own display names, by entity ID |
+| `scale` | 60–140 | `100` | Size of the whole card in percent: tiles, spacing, sliders and text |
+| `font_scale` | 70–160 | `100` | Text size in percent, on top of `scale` |
 | `columns` | 1–4 | `2` | Light tiles per row |
 | `scene_colors` | mapping | – | Your own colors for the scene circles |
 
@@ -106,12 +110,27 @@ exclude_entities:
   - sensor.tv_plug_energy
 include_entities:
   - light.hallway_spot
+names:
+  switch.tv_plug: TV
+  sensor.living_room_humidity: Air
+scale: 85
+font_scale: 110
 columns: 2
 scene_colors:
   scene.living_room_movie: ["#5c6bff", "#b06cff"]
 ```
 
 </details>
+
+### Display names
+
+By default the card shows the name from Home Assistant without the room name. To change a name, open the card editor and tap the pencil next to the entity, or set it in YAML under `names`. An empty name brings back the one from Home Assistant.
+
+### Size
+
+The card is built for touch, so at 100 % it is roomier than most built-in cards. `scale: 85` makes everything smaller at once, `font_scale` changes only the text. Both are sliders under **Appearance** in the editor. Below about 80 %, buttons get smaller than the recommended 44 px touch target.
+
+A single long word that does not fit into a tile (like "Schreibtischlampe") gets slightly smaller text, down to 80 %, instead of breaking in the middle.
 
 Colors in `scene_colors` are checked before the card uses them. Hex values (`#rgb`, `#rrggbb`, also with alpha), CSS color names, `rgb()`/`hsl()` with numbers and theme variables like `var(--red-color)` are allowed. Anything else is ignored and the circle keeps its default colors.
 
