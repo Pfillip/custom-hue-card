@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hue Room Card – Bilder für das README</title>
+<!-- Renders one image per ?view=: card-dark, card-light, editor, social. See make-images.ps1. -->
+<link rel="stylesheet" href="../demo/theme.css">
+<style>
+  html, body { overflow: hidden; }
+  .shot { padding: 28px; width: 460px; }
+  .shot.editor { width: 520px; }
+  .panel { background: var(--card-background-color); border-radius: 20px; padding: 22px; }
+  /* The editor is long: show its top, fading out. */
+  .editor .panel { max-height: 1100px; overflow: hidden;
+      -webkit-mask-image: linear-gradient(to bottom, #000 85%, transparent); mask-image: linear-gradient(to bottom, #000 85%, transparent); }
+
+  .social { position: relative; width: 1280px; height: 640px; overflow: hidden; background: #0e0e10; }
+  .social .glow { position: absolute; inset: 0; background:
+      radial-gradient(520px 380px at 1010px 150px, rgba(255, 170, 77, .22), transparent 70%),
+      radial-gradient(460px 360px at 1180px 520px, rgba(102, 140, 255, .20), transparent 70%),
+      radial-gradient(380px 300px at 820px 560px, rgba(255, 128, 213, .14), transparent 70%); }
+  .social .text { position: absolute; left: 88px; top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column; justify-content: center; gap: 22px; color: #f2f2f2; }
+  .social .kicker { font-size: 22px; font-weight: 600; color: #ffb347; letter-spacing: .02em; }
+  .social h1 { margin: 0; font-size: 84px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+  .social p { margin: 0; font-size: 30px; line-height: 1.35; color: #c9c9ce; }
+  .social ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .social li { font-size: 19px; font-weight: 600; padding: 9px 16px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: #e6e6ea; }
+  .social .cardbox { position: absolute; left: 770px; top: 52px; width: 460px; transform: scale(.92); transform-origin: top left;
+      -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 96%); mask-image: linear-gradient(to bottom, #000 72%, transparent 96%); }
+  .social .cardbox hue-room-card { filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .5)); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../hue-room-card.js"></script>
+<script src="../demo/mock-hass.js"></script>
+<script>
+(() => {
+  const view = new URLSearchParams(location.search).get('view') || 'card-dark';
+  const stage = document.getElementById('stage');
+  const mock = createMockHass({ dataset: 'sample', onChange: () => {} });
+  const hass = mock.hass();
+  if (view === 'card-light') document.body.classList.add('light');
+
+  const makeCard = (expand) => {
+    const card = document.createElement('hue-room-card');
+    card.setConfig(mock.config);
+    card.hass = hass;
+    if (expand) {
+      card._expanded = expand;
+      card._sig = '';
+      card._update();
+    }
+    return card;
+  };
+
+  if (view === 'social') {
+    stage.innerHTML = `<div class="social"><div class="glow"></div>
+      <div class="text">
+        <div class="kicker">Home Assistant · Dashboard-Karte</div>
+        <h1>Hue Room Card</h1>
+        <p>Lampen, Szenen, Schalter und Sensoren eines Raums. Alles auf einen Blick, ohne Popups.</p>
+        <ul><li>Raum wählen, fertig</li><li>Kacheln nach Lampen-Fähigkeit</li><li>Visueller Editor</li><li>HACS</li></ul>
+      </div>
+      <div class="cardbox"></div></div>`;
+    stage.querySelector('.cardbox').appendChild(makeCard(null));
+  } else if (view === 'editor') {
+    stage.innerHTML = '<div class="shot editor"><div class="panel"></div></div>';
+    const editor = document.createElement('hue-room-card-editor');
+    editor.setConfig(mock.config);
+    editor.hass = hass;
+    stage.querySelector('.panel').appendChild(editor);
+  } else {
+    stage.innerHTML = '<div class="shot"></div>';
+    stage.querySelector('.shot').appendChild(makeCard('light.stehlampe'));
+  }
+})();
+</script>
+</body>
+</html>

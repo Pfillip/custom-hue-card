@@ -1,6 +1,16 @@
 # Hue Room Card
 
+[![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![Validate](https://github.com/Pfillip/custom-hue-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Pfillip/custom-hue-card/actions/workflows/validate.yml)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+
 Eine Raumkarte für Home Assistant im Stil der Hue-App. Lampen, Szenen, Schalter, Rollläden und Sensoren eines Raums auf einer Karte, und jede Bedienung passiert direkt in der Karte, ohne Popups.
+
+<p align="center">
+  <img src="docs/images/card-dark.png" alt="Die Karte im dunklen Design: Kopfzeile im Farbverlauf der eingeschalteten Lampen, Szenen als Farbkreise, Lampen-Kacheln mit Helligkeits-Slidern, die aufgeklappte Stehlampe mit Weißtönen und Farben, darunter Schalter, Rollladen und Sensoren" width="380">
+  &nbsp;
+  <img src="docs/images/card-light.png" alt="Dieselbe Karte im hellen Design" width="380">
+</p>
 
 - **Raum wählen, fertig:** Die Karte holt sich alle Entitäten, die dem Raum zugeordnet sind, direkt oder über ihr Gerät. Neue Geräte erscheinen von selbst.
 - **Ausschließen und einbinden:** Einzelne Entitäten abwählen oder Entitäten aus anderen Räumen dazunehmen.
@@ -33,6 +43,12 @@ Im Dashboard **Karte hinzufügen** wählen und im Bereich der Community-Karten *
 type: custom:hue-room-card
 area: wohnzimmer
 ```
+
+Alles Weitere stellst du im visuellen Editor ein: Raum wählen, einzelne Entitäten abwählen, Entitäten aus anderen Räumen dazunehmen, Bereiche ein- und ausblenden.
+
+<p align="center">
+  <img src="docs/images/editor.png" alt="Der visuelle Editor: Titel, Raum-Auswahl, Schalter für das automatische Laden und die Liste der gefundenen Entitäten mit Haken und Etiketten wie Weißtöne, Farbe, Dimmbar, Ein/Aus und Lichtgruppe" width="420">
+</p>
 
 ## Optionen
 
@@ -115,6 +131,8 @@ hue-room-card-tile: "rgba(127,127,127,.14)"   # Hintergrund ausgeschalteter Kach
 ## Testseite
 
 `demo/index.html` zeigt die Karte und den Editor mit Beispieldaten, ohne Home Assistant. Unter Windows startet `demo/serve.ps1` einen kleinen Webserver auf `http://localhost:8765`. Mit `?data=ha-demo` lädt die Seite Entitäten aus der offiziellen Home-Assistant-Demo.
+
+Die Bilder in diesem README und das Vorschaubild des Repos erzeugt `docs/make-images.ps1` aus `docs/shot.html` (braucht Edge oder Chrome).
 
 ## Bekannte Grenzen
 

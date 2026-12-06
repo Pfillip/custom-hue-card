@@ -4,15 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hue Room Card – Testseite</title>
+<link rel="stylesheet" href="./theme.css">
 <style>
-  body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#f2f2f2;
-    --primary-text-color:#f2f2f2;--secondary-text-color:#a8a8ae;--card-background-color:#1c1c1c;
-    --secondary-background-color:#282828;--divider-color:#3a3a40}
-  body.light{background:#eceae6;color:#161616;
-    --primary-text-color:#161616;--secondary-text-color:#5c5c61;--card-background-color:#fff;
-    --secondary-background-color:#f1efeb;--divider-color:#d8d5cf}
   .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 24px}
   .bar button{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--divider-color);background:var(--card-background-color);color:inherit;font:inherit;cursor:pointer}
+  .bar a{color:inherit}
   .wrap{display:flex;flex-wrap:wrap;gap:32px;padding:8px 24px 48px;align-items:flex-start}
   .col{width:min(480px,100%)}
   .ed{width:min(520px,100%);background:var(--card-background-color);border-radius:16px;padding:20px;box-sizing:border-box}
@@ -41,142 +37,29 @@
 </div>
 <script src="../hue-room-card.js"></script>
 <script src="./ha-demo-data.js"></script>
+<script src="./mock-hass.js"></script>
 <script>
 (() => {
-  const now = Date.now();
-  const iso = (minAgo) => new Date(now - minAgo * 60000).toISOString();
-  const areas = {
-    wohnzimmer: { area_id: 'wohnzimmer', name: 'Wohnzimmer', icon: null },
-    kueche: { area_id: 'kueche', name: 'Küche', icon: null },
-    flur: { area_id: 'flur', name: 'Flur', icon: null }
-  };
-  const devices = {
-    d_motion: { id: 'd_motion', area_id: 'wohnzimmer' },
-    d_plug: { id: 'd_plug', area_id: 'wohnzimmer' },
-    d_bridge_group: { id: 'd_bridge_group', area_id: 'wohnzimmer' }
-  };
-  const L = (id, name, modes, extra = {}) => ({
-    entity_id: id, state: extra.on ? 'on' : 'off',
-    attributes: Object.assign({ friendly_name: name, supported_color_modes: modes,
-      min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500 }, extra.attrs || {})
-  });
-  const states = {};
-  const entities = {};
-  const add = (st, reg) => { states[st.entity_id] = Object.assign({ last_updated: iso(5), last_changed: iso(5) }, st); entities[st.entity_id] = Object.assign({ entity_id: st.entity_id }, reg); };
-
-  add(L('light.wohnzimmer_decke', 'Wohnzimmer Deckenlampe', ['color_temp'], { on: true, attrs: { brightness: 204, color_mode: 'color_temp', color_temp_kelvin: 3500, min_color_temp_kelvin: 2200 } }), { area_id: 'wohnzimmer' });
-  add(L('light.stehlampe', 'Stehlampe', ['color_temp', 'xy'], { on: true, attrs: { brightness: 140, color_mode: 'xy', hs_color: [30, 70], rgb_color: [255, 170, 77] } }), { area_id: 'wohnzimmer' });
-  add(L('light.tv_lightstrip', 'TV Lightstrip', ['color_temp', 'xy'], { on: true, attrs: { brightness: 178, color_mode: 'xy', hs_color: [225, 60], rgb_color: [102, 140, 255] } }), { area_id: 'wohnzimmer' });
-  add(L('light.hue_go', 'Hue Go', ['color_temp', 'xy'], { on: true, attrs: { brightness: 102, color_mode: 'xy', hs_color: [320, 50], rgb_color: [255, 128, 213] } }), { area_id: 'wohnzimmer' });
-  add(L('light.leselampe', 'Leselampe', ['brightness']), { area_id: 'wohnzimmer' });
-  add(L('light.regal_spots', 'Regal-Spots', ['onoff']), { area_id: 'wohnzimmer' });
-  add(L('light.wohnzimmer_gruppe', 'Wohnzimmer', ['color_temp', 'xy'], { on: true, attrs: { is_hue_group: true, entity_id: ['light.stehlampe'] } }), { device_id: 'd_bridge_group' });
-  add(L('light.flur_spot', 'Flur Spot', ['color_temp'], { attrs: { min_color_temp_kelvin: 2200, max_color_temp_kelvin: 6500 } }), { area_id: 'flur' });
-  add(L('light.kueche_decke', 'Küche Decke', ['brightness'], { on: true, attrs: { brightness: 255 } }), { area_id: 'kueche' });
-
-  const scene = (id, name, minAgo) => add({ entity_id: id, state: iso(minAgo), attributes: { friendly_name: name } }, { area_id: 'wohnzimmer' });
-  scene('scene.wohnzimmer_entspannen', 'Wohnzimmer Entspannen', 20);
-  scene('scene.wohnzimmer_lesen', 'Wohnzimmer Lesen', 600);
-  scene('scene.wohnzimmer_konzentrieren', 'Wohnzimmer Konzentrieren', 900);
-  scene('scene.wohnzimmer_sonnenuntergang', 'Wohnzimmer Sonnenuntergang', 1500);
-  scene('scene.wohnzimmer_nordlicht', 'Wohnzimmer Nordlicht', 3000);
-  scene('scene.wohnzimmer_nachtlicht', 'Wohnzimmer Nachtlicht', 5000);
-
-  add({ entity_id: 'switch.steckdose_tv', state: 'on', attributes: { friendly_name: 'Steckdose TV' } }, { device_id: 'd_plug' });
-  add({ entity_id: 'fan.ventilator', state: 'off', attributes: { friendly_name: 'Ventilator' } }, { area_id: 'wohnzimmer' });
-  add({ entity_id: 'switch.weihnachtsbaum', state: 'on', attributes: { friendly_name: 'Weihnachtsbaum' } }, { area_id: 'wohnzimmer' });
-  add({ entity_id: 'cover.wohnzimmer_rollladen', state: 'open', attributes: { friendly_name: 'Wohnzimmer Rollladen', current_position: 40, supported_features: 15 } }, { area_id: 'wohnzimmer' });
-
-  const sensor = (id, name, state, attrs, reg) => add({ entity_id: id, state, attributes: Object.assign({ friendly_name: name }, attrs) }, Object.assign({ area_id: 'wohnzimmer' }, reg));
-  sensor('sensor.wohnzimmer_temperatur', 'Wohnzimmer Temperatur', '21.4', { unit_of_measurement: '°C', device_class: 'temperature' }, { device_id: 'd_motion', area_id: null });
-  sensor('sensor.wohnzimmer_luftfeuchte', 'Wohnzimmer Luftfeuchte', '48', { unit_of_measurement: '%', device_class: 'humidity' });
-  sensor('sensor.steckdose_tv_leistung', 'Steckdose TV Leistung', '86', { unit_of_measurement: 'W', device_class: 'power' }, { device_id: 'd_plug', area_id: null });
-  sensor('sensor.steckdose_tv_energie', 'Steckdose TV Energie gesamt', '312.4', { unit_of_measurement: 'kWh', device_class: 'energy' }, { device_id: 'd_plug', area_id: null });
-  sensor('binary_sensor.fenster_wohnzimmer', 'Fenster Wohnzimmer', 'off', { device_class: 'window' });
-  sensor('binary_sensor.bewegung_wohnzimmer', 'Bewegung Wohnzimmer', 'off', { device_class: 'motion' }, { device_id: 'd_motion', area_id: null });
-  sensor('sensor.bewegung_wohnzimmer_batterie', 'Bewegungsmelder Batterie', '87', { unit_of_measurement: '%', device_class: 'battery' }, { device_id: 'd_motion', area_id: null, entity_category: 'diagnostic' });
-  sensor('sensor.wohnzimmer_versteckt', 'Alter Sensor', '0', {}, { hidden: true });
-
-  // ?data=ha-demo: entities copied from demo.home-assistant.io, with its empty area registry.
-  const haDemo = new URLSearchParams(location.search).get('data') === 'ha-demo';
-  const realFmt = {};
-  if (haDemo) {
-    for (const k of Object.keys(states)) delete states[k];
-    for (const k of Object.keys(entities)) delete entities[k];
-    for (const k of Object.keys(devices)) delete devices[k];
-    for (const k of Object.keys(areas)) delete areas[k];
-    for (const [id, [state, attrs, fmt, , entArea, devArea, cat]] of Object.entries(window.HA_DEMO_DATA)) {
-      const reg = { area_id: entArea, entity_category: cat };
-      if (devArea !== null) { reg.device_id = 'dev_' + id; devices[reg.device_id] = { id: reg.device_id, area_id: devArea === 'none' ? null : devArea }; }
-      add({ entity_id: id, state, attributes: attrs }, reg);
-      realFmt[id] = { state, text: fmt };
-    }
-  }
-
-  let lang = 'de';
-  const BIN = { de: { window: ['Geschlossen', 'Offen'], motion: ['Frei', 'Erkannt'] }, en: { window: ['Closed', 'Open'], motion: ['Clear', 'Detected'] } };
-  function formatEntityState(st) {
-    const real = realFmt[st.entity_id];
-    if (real && real.state === st.state && lang === 'de') return real.text;
-    const d = st.entity_id.split('.')[0];
-    const de = lang === 'de';
-    if (st.state === 'unavailable') return de ? 'Nicht verfügbar' : 'Unavailable';
-    if (d === 'binary_sensor') { const m = BIN[lang][st.attributes.device_class] || [de ? 'Aus' : 'Off', de ? 'An' : 'On']; return m[st.state === 'on' ? 1 : 0]; }
-    if (d === 'cover') { const p = st.attributes.current_position; const s = st.state === 'open' ? (de ? 'Offen' : 'Open') : (de ? 'Geschlossen' : 'Closed'); return p != null && p > 0 && p < 100 ? `${s} · ${p} %` : s; }
-    if (['light', 'switch', 'fan', 'input_boolean'].includes(d)) return st.state === 'on' ? (de ? 'An' : 'On') : (de ? 'Aus' : 'Off');
-    const u = st.attributes.unit_of_measurement;
-    const n = Number(st.state);
-    const v = Number.isNaN(n) ? st.state : n.toLocaleString(lang);
-    return u ? `${v} ${u === '%' ? '%' : u}` : v;
-  }
-
-  const log = document.getElementById('log');
-  function callService(domain, service, data) {
-    log.insertAdjacentHTML('afterbegin', `<div>${domain}.${service} ${JSON.stringify(data)}</div>`);
-    const ids = [].concat(data.entity_id);
-    for (const id of ids) {
-      const st = states[id];
-      if (!st) continue;
-      const next = JSON.parse(JSON.stringify(st));
-      const d = id.split('.')[0];
-      const a = next.attributes;
-      if (d === 'scene') { next.state = new Date().toISOString(); }
-      else if (service === 'toggle') next.state = next.state === 'on' ? 'off' : 'on';
-      else if (service === 'turn_off') next.state = 'off';
-      else if (service === 'turn_on') {
-        next.state = 'on';
-        const modes = a.supported_color_modes || [];
-        if (modes.some((m) => m !== 'onoff') && a.brightness == null) a.brightness = 255;
-        if (data.brightness_pct != null) a.brightness = Math.round(data.brightness_pct * 2.55);
-        if (data.color_temp_kelvin) { a.color_mode = 'color_temp'; a.color_temp_kelvin = data.color_temp_kelvin; delete a.rgb_color; delete a.hs_color; }
-        if (data.hs_color) { a.color_mode = 'hs'; a.hs_color = data.hs_color; delete a.rgb_color; delete a.color_temp_kelvin; }
-      } else if (d === 'cover') {
-        if (service === 'open_cover') { next.state = 'open'; a.current_position = 100; }
-        if (service === 'close_cover') { next.state = 'closed'; a.current_position = 0; }
-      }
-      if (d === 'light' && next.state === 'off') { delete a.brightness; delete a.color_mode; }
-      next.last_updated = new Date().toISOString();
-      states[id] = next;
-    }
-    push();
-    return Promise.resolve();
-  }
-
-  let config = haDemo
-    ? { type: 'custom:hue-room-card', area: 'kitchen', include_entities: ['light.floor_lamp', 'light.porch', 'light.dining_room', 'light.hallway', 'switch.tv_plug'] }
-    : { type: 'custom:hue-room-card', area: 'wohnzimmer', exclude_entities: ['sensor.steckdose_tv_energie'], include_entities: ['light.flur_spot'] };
   const card = document.getElementById('card');
   const editor = document.getElementById('editor');
   const yaml = document.getElementById('yaml');
-  function hass() {
-    return { states: Object.assign({}, states), entities, devices, areas, language: lang, locale: { language: lang }, formatEntityState, formatEntityName: (st) => st.attributes.friendly_name, callService };
-  }
-  function push() { const h = hass(); card.hass = h; editor.hass = h; }
-  function showYaml() { yaml.textContent = JSON.stringify(config, null, 2); }
+  const log = document.getElementById('log');
+  const push = (h) => { card.hass = h; editor.hass = h; };
+  const mock = createMockHass({
+    dataset: new URLSearchParams(location.search).get('data') === 'ha-demo' ? 'ha-demo' : 'sample',
+    onChange: push,
+    onCall: (domain, service, data) => {
+      const row = document.createElement('div');
+      row.textContent = `${domain}.${service} ${JSON.stringify(data)}`;
+      log.prepend(row);
+    }
+  });
+  let config = mock.config;
+  const showYaml = () => { yaml.textContent = JSON.stringify(config, null, 2); };
 
   card.setConfig(config);
   editor.setConfig(config);
-  push();
+  push(mock.hass());
   showYaml();
   editor.addEventListener('config-changed', (ev) => {
     config = Object.assign({ type: 'custom:hue-room-card' }, ev.detail.config);
@@ -184,9 +67,13 @@
     editor.setConfig(config);
     showYaml();
   });
+  let lang = 'de';
   document.getElementById('theme').onclick = () => document.body.classList.toggle('light');
-  document.getElementById('lang').onclick = () => { lang = lang === 'de' ? 'en' : 'de'; push(); };
-  document.getElementById('narrow').onclick = () => { const c = document.getElementById('cardcol'); c.style.width = c.style.width === '300px' ? '' : '300px'; };
+  document.getElementById('lang').onclick = () => { lang = lang === 'de' ? 'en' : 'de'; mock.setLang(lang); };
+  document.getElementById('narrow').onclick = () => {
+    const c = document.getElementById('cardcol');
+    c.style.width = c.style.width === '300px' ? '' : '300px';
+  };
 })();
 </script>
 </body>

@@ -1,0 +1,21 @@
+/* The theme variables Home Assistant sets, so the card looks as it does in a dashboard. */
+body {
+  margin: 0;
+  font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+  background: #111111;
+  color: #f2f2f2;
+  --primary-text-color: #f2f2f2;
+  --secondary-text-color: #a8a8ae;
+  --card-background-color: #1c1c1c;
+  --secondary-background-color: #282828;
+  --divider-color: #3a3a40;
+}
+body.light {
+  background: #eceae6;
+  color: #161616;
+  --primary-text-color: #161616;
+  --secondary-text-color: #5c5c61;
+  --card-background-color: #ffffff;
+  --secondary-background-color: #f1efeb;
+  --divider-color: #d8d5cf;
+}

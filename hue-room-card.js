@@ -414,7 +414,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .scenes{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:4px}
 .scenes::-webkit-scrollbar{display:none}
 .scene{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:72px;max-width:96px;flex-shrink:0;text-align:center}
-.scene .dot{width:60px;height:60px;border-radius:50%}
+.scene .dot{width:60px;height:60px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(127,127,127,.3)}
 .scene[aria-pressed="true"] .dot{box-shadow:0 0 0 2px var(--hrc-card),0 0 0 4px var(--hrc-text)}
 .scene .nm{font-size:12px;font-weight:500;line-height:1.25;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;max-width:100%}
 .grid{display:grid;grid-template-columns:repeat(var(--hrc-cols,2),minmax(0,1fr));grid-auto-flow:dense;gap:10px}
@@ -429,7 +429,9 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .nm1{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:block;font-size:13px;color:var(--hrc-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .on .sub,.on .hint,.on .plabel{color:inherit;opacity:.75}
-.chev{flex-shrink:0;opacity:.6;transition:transform .2s}
+.nm1.wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:break-word;line-height:1.25}
+.row-sub{display:flex;align-items:center;gap:4px}
+.chev{flex-shrink:0;opacity:.7;transition:transform .2s}
 [aria-expanded="true"] .chev{transform:rotate(180deg)}
 .pwr{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--hrc-chip)}
 .on .pwr{background:rgba(0,0,0,.12)}
@@ -680,9 +682,10 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const style = l.on ? `background:${l.bg};color:${l.fg}` : '';
       const dis = l.unavailable ? 'disabled' : '';
       const icon = iconHtml(this._hass, l.id, 'bulb', 26);
-      const text = `<span class="txt"><span class="nm1">${esc(l.name)}</span><span class="sub" data-bri-label="${esc(l.id)}">${esc(sub)}</span></span>`;
+      const chev = canExpand ? svg(ICONS.chevron, 16, 'class="chev"') : '';
+      const text = `<span class="txt"><span class="nm1 wrap">${esc(l.name)}</span><span class="sub row-sub"><span data-bri-label="${esc(l.id)}">${esc(sub)}</span>${chev}</span></span>`;
       const main = canExpand
-        ? `<button class="tmain" data-action="expand" data-id="${esc(l.id)}" data-fk="x-${esc(l.id)}" aria-expanded="${ex}">${icon}${text}${svg(ICONS.chevron, 18, 'class="chev"')}</button>`
+        ? `<button class="tmain" data-action="expand" data-id="${esc(l.id)}" data-fk="x-${esc(l.id)}" aria-expanded="${ex}">${icon}${text}</button>`
         : `<div class="tmain">${icon}${text}</div>`;
       const label = t(l.on ? 'turn_off' : 'turn_on', { name: l.name });
 
@@ -917,6 +920,7 @@ p.hint{margin:4px 0 0;font-size:13px;color:var(--secondary-text-color)}
 .item{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;background:var(--secondary-background-color,rgba(127,127,127,.12));cursor:pointer}
 .item.off{opacity:.6}
 .item.locked{cursor:default;opacity:.6}
+.item .t{flex:1;min-width:0}
 .item .t b{font-size:14px}
 .item .t small{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--hrc-accent);flex-shrink:0;cursor:pointer}
