@@ -7,6 +7,10 @@
 - **Größe der Karte einstellbar** (`scale`, 60–140 %): Kacheln, Abstände, Slider und Schrift werden gemeinsam kleiner oder größer. Im Editor unter „Darstellung“.
 - **Schriftgröße einstellbar** (`font_scale`, 70–160 %), zusätzlich zur Größe.
 
+### Geändert
+- **Standardgröße 85 %** statt 100 %: Die Karte passt so besser neben die Karten von Home Assistant. Wer die bisherige Größe möchte, setzt `scale: 100`.
+- Lampen, die nur ein- und ausschalten können, zeigen keinen Hinweis „Nur Ein/Aus“ mehr. Die Kachel hat nur noch den Ein/Aus-Knopf.
+
 ### Behoben
 - Lange Einzelwörter wie „Schreibtischlampe“ brachen in schmalen Kacheln mitten im Wort um („Schreibtischlamp / e“). Die Karte setzt jetzt die Sprache für die Silbentrennung und verkleinert die Schrift eines solchen Namens notfalls etwas (bis 80 %), damit das Wort ganz bleibt. Erst darunter wird umgebrochen.
 

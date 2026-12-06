@@ -94,7 +94,7 @@ Everything else is in the visual editor: pick the room, untick single entities, 
 | `show_devices` | boolean | `true` | Show switches and devices |
 | `show_sensors` | boolean | `true` | Show sensors |
 | `names` | mapping | – | Your own display names, by entity ID |
-| `scale` | 60–140 | `100` | Size of the whole card in percent: tiles, spacing, sliders and text |
+| `scale` | 60–140 | `85` | Size of the whole card in percent: tiles, spacing, sliders and text |
 | `font_scale` | 70–160 | `100` | Text size in percent, on top of `scale` |
 | `columns` | 1–4 | `2` | Light tiles per row |
 | `scene_colors` | mapping | – | Your own colors for the scene circles |
@@ -113,7 +113,7 @@ include_entities:
 names:
   switch.tv_plug: TV
   sensor.living_room_humidity: Air
-scale: 85
+scale: 90
 font_scale: 110
 columns: 2
 scene_colors:
@@ -128,7 +128,7 @@ By default the card shows the name from Home Assistant without the room name. To
 
 ### Size
 
-The card is built for touch, so at 100 % it is roomier than most built-in cards. `scale: 85` makes everything smaller at once, `font_scale` changes only the text. Both are sliders under **Appearance** in the editor. Below about 80 %, buttons get smaller than the recommended 44 px touch target.
+By default the card is drawn at 85 %, which sits well next to the built-in cards. `scale` makes everything larger or smaller at once, `font_scale` changes only the text. Both are sliders under **Appearance** in the editor. Below about 80 %, buttons get smaller than the recommended 44 px touch target; `scale: 100` gives the roomiest touch targets.
 
 A single long word that does not fit into a tile (like "Schreibtischlampe") gets slightly smaller text, down to 80 %, instead of breaking in the middle.
 
@@ -150,7 +150,7 @@ The card reads `supported_color_modes` and the kelvin range of the light:
 
 | The light supports | Tile |
 |---|---|
-| only `onoff` | On/off button, no slider, does not expand |
+| only `onoff` | Just the on/off button, no slider, does not expand |
 | `brightness` | Brightness slider |
 | `color_temp` | Slider, expands to whites within the light's range |
 | `hs`, `xy`, `rgb`, `rgbw`, `rgbww` | Slider, expands to colors (and whites if the light supports `color_temp`) |

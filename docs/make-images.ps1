@@ -15,8 +15,8 @@ if (-not $browser) { throw 'Edge or Chrome is needed to render the images.' }
 $page = ([Uri](Join-Path $docs 'shot.html')).AbsoluteUri
 # view, width, height (CSS pixels), scale
 $shots = @(
-  @('card-dark', 516, 1530, 2),
-  @('card-light', 516, 1530, 2),
+  @('card-dark', 516, 1310, 2),
+  @('card-light', 516, 1310, 2),
   @('editor', 576, 1200, 2),
   @('social', 1280, 640, 1)
 )

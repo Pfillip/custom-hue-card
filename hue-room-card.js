@@ -26,7 +26,6 @@
       off: 'Off',
       on: 'On',
       unavailable: 'Unavailable',
-      on_off_only: 'On/off only',
       whites: 'Whites',
       colors: 'Colors',
       turn_on: 'Turn on {name}',
@@ -62,7 +61,7 @@
       e_appearance: 'Appearance',
       e_scale: 'Size',
       e_font_scale: 'Text size',
-      e_scale_hint: '100 % is the original size. Smaller sizes also make the controls smaller.',
+      e_scale_hint: 'Size 85 % and text 100 % are the defaults. Smaller sizes also make the controls smaller.',
       b_onoff: 'On/off',
       b_dim: 'Dimmable',
       b_ct: 'Whites',
@@ -85,7 +84,6 @@
       off: 'Aus',
       on: 'An',
       unavailable: 'Nicht verfügbar',
-      on_off_only: 'Nur Ein/Aus',
       whites: 'Weißtöne',
       colors: 'Farben',
       turn_on: '{name} einschalten',
@@ -120,7 +118,7 @@
       e_appearance: 'Darstellung',
       e_scale: 'Größe',
       e_font_scale: 'Schriftgröße',
-      e_scale_hint: '100 % ist die ursprüngliche Größe. Kleinere Werte machen auch die Bedienflächen kleiner.',
+      e_scale_hint: 'Größe 85 % und Schrift 100 % sind der Standard. Kleinere Werte machen auch die Bedienflächen kleiner.',
       b_onoff: 'Ein/Aus',
       b_dim: 'Dimmbar',
       b_ct: 'Weißtöne',
@@ -346,7 +344,8 @@
   const displayName = (hass, config, id, areaName) => customName(config, id) || shortName(hass, id, areaName);
 
   // `scale` and `font_scale` are percentages; out-of-range values are pulled back into range.
-  const percent = (v, min, max) => clamp(Math.round(Number(v) || 100), min, max) / 100;
+  const SIZE_DEFAULTS = { scale: 85, font_scale: 100 };
+  const percent = (v, min, max, def = 100) => clamp(Math.round(Number(v) || def), min, max) / 100;
 
   // ---------------------------------------------------------------- light capabilities
 
@@ -468,14 +467,13 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .txt{flex:1;min-width:0}
 .nm1{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:block;font-size:13px;color:var(--hrc-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.on .sub,.on .hint,.on .plabel{color:inherit;opacity:.75}
+.on .sub,.on .plabel{color:inherit;opacity:.75}
 .nm1.wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;line-height:1.25}
 .row-sub{display:flex;align-items:center;gap:4px}
 .chev{flex-shrink:0;opacity:.7;transition:transform .2s}
 [aria-expanded="true"] .chev{transform:rotate(180deg)}
 .pwr{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--hrc-chip)}
 .on .pwr{background:rgba(0,0,0,.12)}
-.hint{height:32px;display:flex;align-items:center;font-size:12px;font-weight:500;color:var(--hrc-sub)}
 .panel{display:flex;flex-direction:column;gap:10px}
 .plabel{font-size:12px;font-weight:600;color:var(--hrc-sub)}
 .whites{display:flex;gap:8px}
@@ -567,7 +565,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const cols = this._config.columns || 2;
       const rows = 3 + (e.scenes.length ? 2 : 0) + Math.ceil(e.lights.length / cols) * 2 +
         e.devices.length + Math.ceil(e.sensors.length / 3);
-      return Math.max(1, Math.round(rows * percent(this._config.scale, 60, 140)));
+      return Math.max(1, Math.round(rows * percent(this._config.scale, 60, 140, SIZE_DEFAULTS.scale)));
     }
 
     getGridOptions() {
@@ -613,7 +611,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       }
       // zoom scales the card evenly (sizes, gaps, radii); text gets font_scale on top.
       const lang = ((h.locale && h.locale.language) || h.language || 'en').replace(/[^a-zA-Z-]/g, '');
-      const vars = `--hrc-cols:${clamp(Number(c.columns) || 2, 1, 4)};--hrc-fs:${percent(c.font_scale, 70, 160)};zoom:${percent(c.scale, 60, 140)}`;
+      const vars = `--hrc-cols:${clamp(Number(c.columns) || 2, 1, 4)};--hrc-fs:${percent(c.font_scale, 70, 160)};zoom:${percent(c.scale, 60, 140, SIZE_DEFAULTS.scale)}`;
       this.shadowRoot.innerHTML = `<style>${CARD_CSS}</style><ha-card lang="${lang}" style="${vars}">${body}</ha-card>`;
 
       if (focusKey) {
@@ -777,12 +775,10 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
         : `<div class="tmain">${icon}${text}</div>`;
       const label = t(l.on ? 'turn_off' : 'turn_on', { name: l.name });
 
-      let control;
-      if (l.caps.dim) {
-        control = `<div class="slider" data-slider="${esc(l.id)}" data-fk="s-${esc(l.id)}" role="slider" tabindex="${l.unavailable ? -1 : 0}" aria-disabled="${l.unavailable}" aria-label="${esc(t('brightness', { name: l.name }))}" aria-valuemin="1" aria-valuemax="100" aria-valuenow="${l.bri}"><div class="fill" style="width:${l.bri}%"></div></div>`;
-      } else {
-        control = `<div class="hint">${esc(t('on_off_only'))}</div>`;
-      }
+      // A light that can only switch has no slider: the power button is all it needs.
+      const control = l.caps.dim
+        ? `<div class="slider" data-slider="${esc(l.id)}" data-fk="s-${esc(l.id)}" role="slider" tabindex="${l.unavailable ? -1 : 0}" aria-disabled="${l.unavailable}" aria-label="${esc(t('brightness', { name: l.name }))}" aria-valuemin="1" aria-valuemax="100" aria-valuenow="${l.bri}"><div class="fill" style="width:${l.bri}%"></div></div>`
+        : '';
 
       let panel = '';
       if (ex) {
@@ -1090,7 +1086,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (clean[k] !== false) delete clean[k];
       if (!clean.name) delete clean.name;
       if (Number(clean.columns) === 2 || !clean.columns) delete clean.columns;
-      for (const k of ['scale', 'font_scale']) if (!clean[k] || Number(clean[k]) === 100) delete clean[k];
+      for (const k of ['scale', 'font_scale']) if (!clean[k] || Number(clean[k]) === SIZE_DEFAULTS[k]) delete clean[k];
       if (clean.names) {
         const names = {};
         for (const [id, n] of Object.entries(clean.names)) if (typeof n === 'string' && n.trim()) names[id] = n.trim();
@@ -1221,7 +1217,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 </div>`;
       }).join('');
       const range = (k, label, min, max) => {
-        const v = Math.round(percent(c[k], min, max) * 100);
+        const v = Math.round(percent(c[k], min, max, SIZE_DEFAULTS[k]) * 100);
         return `<div class="range"><label for="hrc-${k}">${esc(label)}</label><input type="range" id="hrc-${k}" data-k="${k}" min="${min}" max="${max}" step="5" value="${v}"><output data-for="${k}" for="hrc-${k}">${v} %</output></div>`;
       };
       const usePicker = !!customElements.get('ha-entity-picker');
