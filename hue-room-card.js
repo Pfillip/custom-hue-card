@@ -769,7 +769,6 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
     }
 
     _renderCard(area) {
-      const h = this._hass;
       const c = this._config;
       const t = this._t;
       const e = this._ents;
