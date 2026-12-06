@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hue Room Card – Live-Demo</title>
-<meta name="description" content="Live-Demo der Hue Room Card für Home Assistant im echten Dashboard-Frontend, mit simulierten Lampen, Szenen, Schaltern und Sensoren.">
-<meta property="og:title" content="Hue Room Card – Live-Demo">
-<meta property="og:description" content="Lampen, Szenen, Schalter und Sensoren eines Raums. Alles auf einen Blick, ohne Popups.">
+<title>Hue Room Card – Live demo</title>
+<meta name="description" content="Live demo of the Hue Room Card for Home Assistant in the real dashboard frontend, with simulated lights, scenes, switches and sensors.">
+<meta property="og:title" content="Hue Room Card – Live demo">
+<meta property="og:description" content="Lights, scenes, switches and sensors of a room. Everything at a glance, no popups.">
 <meta property="og:image" content="https://pfillip.github.io/custom-hue-card/social.png">
 <style>
   :root {
@@ -55,25 +55,25 @@
   <header>
     <div>
       <h1>Hue Room Card</h1>
-      <p>Live-Demo im echten Dashboard-Frontend von Home Assistant, mit simulierten Lampen, Szenen, Schaltern und Sensoren. Alles lässt sich direkt in der Karte bedienen.</p>
+      <p>Live demo in the real Home Assistant dashboard frontend, with simulated lights, scenes, switches and sensors. Every control works right in the card.</p>
     </div>
     <nav class="links" aria-label="Links">
-      <a class="primary" href="https://github.com/Pfillip/custom-hue-card#installation">Über HACS installieren</a>
+      <a class="primary" href="https://github.com/Pfillip/custom-hue-card#installation">Install via HACS</a>
       <a href="https://github.com/Pfillip/custom-hue-card">GitHub</a>
     </nav>
   </header>
 
-  <section class="controls" aria-label="Einstellungen der Demo">
-    <div class="group"><span>Design</span>
-      <div class="seg" id="theme" role="group" aria-label="Design">
-        <button type="button" data-t="dark" aria-pressed="true">Dunkel</button>
-        <button type="button" data-t="light" aria-pressed="false">Hell</button>
+  <section class="controls" aria-label="Demo settings">
+    <div class="group"><span>Theme</span>
+      <div class="seg" id="theme" role="group" aria-label="Theme">
+        <button type="button" data-t="dark" aria-pressed="true">Dark</button>
+        <button type="button" data-t="light" aria-pressed="false">Light</button>
       </div>
     </div>
-    <div class="group"><span>Sprache</span>
-      <div class="seg" id="lang" role="group" aria-label="Sprache der Karte">
-        <button type="button" data-l="de" aria-pressed="true">Deutsch</button>
-        <button type="button" data-l="en" aria-pressed="false">English</button>
+    <div class="group"><span>Language</span>
+      <div class="seg" id="lang" role="group" aria-label="Language of the card">
+        <button type="button" data-l="en" aria-pressed="true">English</button>
+        <button type="button" data-l="de" aria-pressed="false">Deutsch</button>
       </div>
     </div>
   </section>
@@ -81,23 +81,23 @@
   <div class="main">
     <div id="card-slot"></div>
     <div class="side">
-      <p class="note"><strong>Zum Ausprobieren:</strong> Tippe auf eine farbige Lampe, um Weißtöne und Farben aufzuklappen. Wische über einen Slider für die Helligkeit. Die Regal-Spots können nur Ein/Aus, die Leselampe nur dimmen.</p>
-      <p class="note"><strong>Raum automatisch:</strong> Die Karte bekommt nur <code>area: wohnzimmer</code> und findet Lampen, Szenen, Schalter und Sensoren selbst. Der Batteriestand des Bewegungsmelders (Diagnose), ein versteckter Sensor und die Hue-Gruppe werden weggelassen.</p>
+      <p class="note"><strong>Try it:</strong> tap a colored light to expand its whites and colors. Swipe across a slider for brightness. The shelf spots can only switch on and off, the reading lamp can only dim.</p>
+      <p class="note"><strong>Rooms on their own:</strong> the card only gets <code>area: living_room</code> and finds lights, scenes, switches and sensors itself. It leaves out the motion sensor battery (diagnostic), a hidden sensor and the Hue group.</p>
       <details open>
-        <summary>Konfiguration</summary>
+        <summary>Configuration</summary>
         <pre id="yaml"></pre>
       </details>
     </div>
   </div>
 
-  <footer>Simulierte Werte. Die Demo nutzt das offizielle Live-Demo-Embed von <a href="https://demo.home-assistant.io">demo.home-assistant.io</a>. MIT-Lizenz.</footer>
+  <footer>Simulated values. The demo uses the official live-demo embed of <a href="https://demo.home-assistant.io">demo.home-assistant.io</a>. MIT license.</footer>
 </div>
 
 <script type="module">
   // On GitHub Pages the files sit next to this page; in the repository they are in the root and dev/.
   const load = async (pagesPath, repoPath) => { try { await import(pagesPath); } catch { await import(repoPath); } };
   await load('./mock-hass.js', '../dev/mock-hass.js');
-  const mock = createMockHass({ dataset: 'sample', lang: 'de' });
+  const mock = createMockHass({ dataset: 'sample', names: 'en', lang: 'en' });
   const sample = mock.hass();
   const config = mock.config;
 
@@ -116,17 +116,19 @@
     await import('https://demo.home-assistant.io/embed.js');
     await load('./hue-room-card.js', '../hue-room-card.js');
   } catch (err) {
-    slot.insertAdjacentHTML('afterbegin', '<p class="error">Die Live-Demo konnte nicht geladen werden. Sie braucht eine Verbindung zu <code>demo.home-assistant.io</code>.</p>');
+    slot.insertAdjacentHTML('afterbegin', '<p class="error">The live demo could not be loaded. It needs a connection to <code>demo.home-assistant.io</code>.</p>');
     throw err;
   }
   await customElements.whenDefined('ha-embed-provider');
   await provider.updateComplete;
 
   // Rooms, devices and the entity registry, so the card finds the living room on its own.
+  // English to start with: the embed would otherwise follow the browser's language.
   const h = provider.hass;
   const registry = {};
   for (const [id, entry] of Object.entries(sample.entities)) registry[id] = { ...(h.entities[id] || {}), ...entry };
-  h.updateHass({ areas: sample.areas, devices: sample.devices, entities: registry });
+  h.updateHass({ areas: sample.areas, devices: sample.devices, entities: registry,
+    language: 'en', selectedLanguage: 'en', locale: { ...h.locale, language: 'en' } });
 
   const yaml = (o) => Object.entries(o).map(([k, v]) => Array.isArray(v)
     ? `${k}:\n${v.map((x) => `  - ${x}`).join('\n')}` : `${k}: ${v}`).join('\n');

@@ -2,189 +2,189 @@
 
 # Hue Room Card
 
-**Lampen, Szenen, Schalter und Sensoren eines Raums auf einer Home-Assistant-Karte im Stil der Hue-App. Alles auf einen Blick, jede Bedienung direkt in der Karte, ohne Popups.**
+**The lights, scenes, switches and sensors of a room on one Home Assistant card in the style of the Hue app. Everything at a glance, every control right in the card, no popups.**
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/Pfillip/custom-hue-card?include_prereleases)](https://github.com/Pfillip/custom-hue-card/releases)
 [![Validate](https://github.com/Pfillip/custom-hue-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Pfillip/custom-hue-card/actions/workflows/validate.yml)
-[![Lizenz: MIT](https://img.shields.io/github/license/Pfillip/custom-hue-card)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/Pfillip/custom-hue-card)](LICENSE)
 
-[**▶ Live-Demo**](https://pfillip.github.io/custom-hue-card/) · [Installation](#installation) · [Schnellstart](#schnellstart) · [Optionen](#optionen) · [Changelog](CHANGELOG.md)
+[**▶ Live demo**](https://pfillip.github.io/custom-hue-card/) · [Installation](#installation) · [Quick start](#quick-start) · [Options](#options) · [Changelog](CHANGELOG.md)
 
 </div>
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/card-dark.png" alt="Die Karte im dunklen Design: Kopfzeile im Farbverlauf der eingeschalteten Lampen, Szenen als Farbkreise, Lampen-Kacheln mit Helligkeits-Slidern, die aufgeklappte Stehlampe mit Weißtönen und Farben, darunter Schalter, Rollladen und Sensoren">
-      <p align="center"><b>Dunkles Design</b><br><sub>die Stehlampe ist aufgeklappt</sub></p>
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/card-dark.png" alt="The card in a dark theme: a header in the colors of the lights that are on, scenes as color circles, light tiles with brightness sliders, the floor lamp expanded with whites and colors, then switches, a shutter and sensors">
+      <p align="center"><b>Dark theme</b><br><sub>the floor lamp is expanded</sub></p>
     </td>
     <td width="50%" valign="top">
-      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/card-light.png" alt="Dieselbe Karte im hellen Design">
-      <p align="center"><b>Helles Design</b><br><sub>die Farben folgen deinem Home-Assistant-Theme</sub></p>
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/card-light.png" alt="The same card in a light theme">
+      <p align="center"><b>Light theme</b><br><sub>colors follow your Home Assistant theme</sub></p>
     </td>
   </tr>
 </table>
 
-<sub>Alle Bilder zeigen simulierte Geräte. Probier die Karte selbst in der <a href="https://pfillip.github.io/custom-hue-card/">Live-Demo</a> aus.</sub>
+<sub>All pictures use simulated devices. Try the card yourself in the <a href="https://pfillip.github.io/custom-hue-card/">live demo</a>.</sub>
 
-## Funktionen
+## Features
 
-- 🏠 **Raum wählen, fertig** – die Karte holt sich alle Entitäten, die dem Raum zugeordnet sind, direkt oder über ihr Gerät. Neue Geräte erscheinen von selbst.
-- ✂️ **Ausschließen und einbinden** – einzelne Entitäten abwählen oder Entitäten aus anderen Räumen dazunehmen.
-- 💡 **Kacheln nach Fähigkeit** – jede Lampe zeigt nur, was sie kann: Ein/Aus, Helligkeit, Weißtöne im eigenen Kelvin-Bereich oder Farben.
-- 👆 **Inline statt Popup** – ein Tipp auf eine Lampe klappt Weißtöne und Farben in der Karte auf. Helligkeit per Wischen, Szenen mit einem Tipp.
-- 🌈 **Hue-Look** – die Kopfzeile übernimmt die Farben der eingeschalteten Lampen, Szenen erscheinen als Farbkreise.
-- 🎛️ **Visueller Editor** – alles lässt sich im Dashboard einstellen, YAML ist optional. Deutsch und Englisch.
+- 🏠 **Pick a room, done** – the card collects every entity assigned to the room, directly or through its device. New devices show up on their own.
+- ✂️ **Exclude and include** – leave out single entities, or add entities from other rooms.
+- 💡 **Tiles that fit each light** – every light shows only what it can do: on/off, brightness, whites within its own kelvin range, or colors.
+- 👆 **Inline instead of popups** – tap a light to expand its whites and colors inside the card. Swipe for brightness, tap a scene to activate it.
+- 🌈 **The Hue look** – the header takes on the colors of the lights that are on, scenes appear as color circles.
+- 🎛️ **Visual editor** – set everything up in the dashboard, YAML is optional. English and German.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### Marketplace / HACS (empfohlen)
+### Marketplace / HACS (recommended)
 
-[![Öffne deine Home-Assistant-Instanz und dieses Repository im Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Pfillip&repository=custom-hue-card&category=plugin)
-[![Öffne deine Home-Assistant-Instanz und dieses Repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Pfillip&repository=custom-hue-card&category=plugin)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Pfillip&repository=custom-hue-card&category=plugin)
+[![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Pfillip&repository=custom-hue-card&category=plugin)
 
-Der erste Button öffnet den Marketplace (ab Home Assistant 2026.11), der zweite HACS. Ist die Karte dort noch nicht gelistet, bieten beide an, sie als benutzerdefiniertes Repository hinzuzufügen.
+The first button opens the Marketplace (Home Assistant 2026.11 and later), the second one HACS. If the card is not listed yet, both offer to add it as a custom repository.
 
-Oder von Hand: HACS › ⋮ › **Benutzerdefinierte Repositories** › `https://github.com/Pfillip/custom-hue-card` mit Typ **Dashboard** hinzufügen, dann **Hue Room Card** herunterladen und die Seite neu laden.
+Or by hand: HACS → ⋮ → **Custom repositories** → add `https://github.com/Pfillip/custom-hue-card` with type **Dashboard**, then download **Hue Room Card** and reload the browser.
 
-Solange es nur Vorab-Versionen gibt, schalte bei der Karte in HACS **Beta-Versionen anzeigen** ein.
+While there are only pre-releases, turn on **Show beta versions** for the card in HACS.
 
 <details>
-<summary>Manuelle Installation</summary>
+<summary>Manual installation</summary>
 
-1. `hue-room-card.js` aus dem [neuesten Release](https://github.com/Pfillip/custom-hue-card/releases) herunterladen.
-2. In den Ordner `config/www/` kopieren.
-3. Als Dashboard-Ressource hinzufügen: **Einstellungen › Dashboards › ⋮ › Ressourcen**, URL `/local/hue-room-card.js`, Typ *JavaScript-Modul*.
-4. Die Seite neu laden.
+1. Download `hue-room-card.js` from the [latest release](https://github.com/Pfillip/custom-hue-card/releases).
+2. Copy it to `config/www/`.
+3. Add it as a dashboard resource: **Settings → Dashboards → ⋮ → Resources**, URL `/local/hue-room-card.js`, type *JavaScript module*.
+4. Reload the browser.
 
 </details>
 
-Voraussetzung: Home Assistant 2024.1 oder neuer.
+Requires Home Assistant 2024.1 or later.
 <!-- ha-marketplace:exclude-end -->
 
-## Schnellstart
+## Quick start
 
-Im Dashboard **Karte hinzufügen** wählen und im Bereich der Community-Karten **Hue Room Card** suchen. Wenn du eine Lampe auswählst, die einem Raum zugeordnet ist, schlägt Home Assistant die Karte für diesen Raum auch direkt vor.
+In a dashboard choose **Add card** and look for **Hue Room Card** among the community cards. When you pick a light that belongs to a room, Home Assistant also suggests the card for that room.
 
 ```yaml
 type: custom:hue-room-card
-area: wohnzimmer
+area: living_room
 ```
 
-Alles Weitere stellst du im visuellen Editor ein: Raum wählen, einzelne Entitäten abwählen, Entitäten aus anderen Räumen dazunehmen, Bereiche ein- und ausblenden.
+Everything else is in the visual editor: pick the room, untick single entities, add entities from other rooms, show or hide sections.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/editor.png" alt="Der visuelle Editor: Titel, Raum-Auswahl, Schalter für das automatische Laden und die Liste der gefundenen Entitäten mit Haken und Etiketten wie Weißtöne, Farbe, Dimmbar, Ein/Aus und Lichtgruppe" width="420">
+  <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/editor.png" alt="The visual editor: title, room picker, a switch to load entities automatically and the list of found entities with check boxes and labels such as Whites, Color, Dimmable, On/off and Light group" width="420">
 </p>
 
-## Optionen
+## Options
 
-| Option | Typ | Standard | Bedeutung |
+| Option | Type | Default | What it does |
 |---|---|---|---|
-| `area` | Text | – | ID des Bereichs (Raum) aus Home Assistant |
-| `name` | Text | Name des Raums | Eigener Titel der Karte |
-| `auto_entities` | ja/nein | `true` | Entitäten des Raums automatisch laden |
-| `exclude_entities` | Liste | – | Entitäten des Raums, die nicht angezeigt werden |
-| `include_entities` | Liste | – | Zusätzliche Entitäten, z. B. aus anderen Räumen |
-| `show_scenes` | ja/nein | `true` | Szenen anzeigen |
-| `show_lights` | ja/nein | `true` | Lampen anzeigen |
-| `show_devices` | ja/nein | `true` | Schalter und Geräte anzeigen |
-| `show_sensors` | ja/nein | `true` | Sensoren anzeigen |
-| `columns` | 1–4 | `2` | Lampen-Kacheln pro Zeile |
-| `scene_colors` | Zuordnung | – | Eigene Farben für Szenen-Kreise |
+| `area` | text | – | ID of the Home Assistant area (room) |
+| `name` | text | name of the room | Your own title for the card |
+| `auto_entities` | boolean | `true` | Load the entities of the room automatically |
+| `exclude_entities` | list | – | Entities of the room the card leaves out |
+| `include_entities` | list | – | Extra entities, for example from other rooms |
+| `show_scenes` | boolean | `true` | Show scenes |
+| `show_lights` | boolean | `true` | Show lights |
+| `show_devices` | boolean | `true` | Show switches and devices |
+| `show_sensors` | boolean | `true` | Show sensors |
+| `columns` | 1–4 | `2` | Light tiles per row |
+| `scene_colors` | mapping | – | Your own colors for the scene circles |
 
 <details>
-<summary>Ein vollständiges Beispiel</summary>
+<summary>A full example</summary>
 
 ```yaml
 type: custom:hue-room-card
-area: wohnzimmer
-name: Wohnen
+area: living_room
+name: Living
 exclude_entities:
-  - sensor.steckdose_tv_energie
+  - sensor.tv_plug_energy
 include_entities:
-  - light.flur_spot
+  - light.hallway_spot
 columns: 2
 scene_colors:
-  scene.wohnzimmer_kino: ["#5c6bff", "#b06cff"]
+  scene.living_room_movie: ["#5c6bff", "#b06cff"]
 ```
 
 </details>
 
-Farben in `scene_colors` werden geprüft, bevor die Karte sie verwendet. Erlaubt sind Hex-Werte (`#rgb`, `#rrggbb`, auch mit Alpha), CSS-Farbnamen, `rgb()`/`hsl()` mit Zahlen und Theme-Variablen wie `var(--red-color)`. Alles andere wird ignoriert, der Kreis bekommt dann seine Standardfarben.
+Colors in `scene_colors` are checked before the card uses them. Hex values (`#rgb`, `#rrggbb`, also with alpha), CSS color names, `rgb()`/`hsl()` with numbers and theme variables like `var(--red-color)` are allowed. Anything else is ignored and the circle keeps its default colors.
 
-## Was die Karte anzeigt
+## What the card shows
 
-| Bereich | Domänen | Bedienung |
+| Section | Domains | Controls |
 |---|---|---|
-| Kopfzeile | alle Lampen | Alle an/aus, Raumhelligkeit; Farbverlauf aus den eingeschalteten Lampen |
-| Szenen | `scene` | Ein Tipp aktiviert die Szene |
-| Lichter | `light` | An/aus, Helligkeit, Weißtöne, Farben, je nach Lampe |
-| Schalter & Geräte | `switch`, `fan`, `input_boolean`, `cover` | Schalter; Rollläden auf/stopp/ab |
-| Sensoren | `sensor`, `binary_sensor` | Anzeige im Format und in der Sprache von Home Assistant |
+| Header | all lights | All on/off, room brightness; a gradient from the lights that are on |
+| Scenes | `scene` | Tap to activate |
+| Lights | `light` | On/off, brightness, whites, colors, depending on the light |
+| Switches & devices | `switch`, `fan`, `input_boolean`, `cover` | Switches; covers open/stop/close |
+| Sensors | `sensor`, `binary_sensor` | Shown in the format and language of Home Assistant |
 
-### Was eine Lampe kann
+### What a light can do
 
-Die Karte liest `supported_color_modes` und den Kelvin-Bereich der Lampe:
+The card reads `supported_color_modes` and the kelvin range of the light:
 
-| Lampe kann | Kachel |
+| The light supports | Tile |
 |---|---|
-| nur `onoff` | Ein/Aus-Knopf, kein Slider, nicht aufklappbar |
-| `brightness` | Helligkeits-Slider |
-| `color_temp` | Slider, aufklappbar mit Weißtönen im Bereich der Lampe |
-| `hs`, `xy`, `rgb`, `rgbw`, `rgbww` | Slider, aufklappbar mit Farben (und Weißtönen, wenn die Lampe `color_temp` kann) |
+| only `onoff` | On/off button, no slider, does not expand |
+| `brightness` | Brightness slider |
+| `color_temp` | Slider, expands to whites within the light's range |
+| `hs`, `xy`, `rgb`, `rgbw`, `rgbww` | Slider, expands to colors (and whites if the light supports `color_temp`) |
 
-### Was automatisch weggelassen wird
+### What is left out automatically
 
-- Entitäten, die in Home Assistant **versteckt** sind
-- **Diagnose**- und **Konfigurations**-Entitäten (z. B. Batteriestand eines Hue-Bewegungsmelders)
-- **Lichtgruppen** (Hue-Räume und Gruppen), damit Lampen nicht doppelt erscheinen. Eine Gruppe lässt sich mit `include_entities` trotzdem anzeigen.
+- Entities that are **hidden** in Home Assistant
+- **Diagnostic** and **configuration** entities (for example the battery of a Hue motion sensor)
+- **Light groups** (Hue rooms and zones), so lights don't show up twice. Add a group with `include_entities` if you want it anyway.
 
-Namen werden ohne den Raumnamen angezeigt: aus „Wohnzimmer Stehlampe“ wird „Stehlampe“.
+Names are shown without the room name: "Living room Floor lamp" becomes "Floor lamp".
 
-## Design anpassen
+## Styling
 
-Die Karte nutzt die Farben deines Home-Assistant-Themes. Zusätzlich gibt es zwei eigene Variablen:
+The card uses the colors of your Home Assistant theme. Two variables of its own are available:
 
 ```yaml
-# in deinem Theme
-hue-room-card-accent: "#ffb347"   # Farbe für aktive Schalter und Fokus
-hue-room-card-tile: "rgba(127,127,127,.14)"   # Hintergrund ausgeschalteter Kacheln
+# in your theme
+hue-room-card-accent: "#ffb347"   # active switches and focus
+hue-room-card-tile: "rgba(127,127,127,.14)"   # background of tiles that are off
 ```
 
-## Bedienung und Barrierefreiheit
+## Controls and accessibility
 
-- Alle Bedienelemente sind echte Buttons mit Namen für Screenreader.
-- Slider lassen sich mit den Pfeiltasten, Bild auf/ab, Pos1 und Ende bedienen.
-- Auf dem Handy startet ein Slider erst bei einer seitlichen Wischbewegung, senkrechtes Wischen scrollt die Seite.
-- Die Karte meldet Home Assistant ihre Größe für die Abschnitts-Ansicht (`getGridOptions`) und die Masonry-Ansicht (`getCardSize`).
-- Bei „Bewegung reduzieren“ im System laufen keine Übergänge.
+- Every control is a real button with a name for screen readers.
+- Sliders work with the arrow keys, Page Up/Down, Home and End.
+- On a phone a slider only starts with a sideways swipe; swiping up and down scrolls the page.
+- The card tells Home Assistant its size for the sections view (`getGridOptions`) and the masonry view (`getCardSize`).
+- With "reduce motion" turned on in the system, nothing animates.
 
-## Bekannte Grenzen
+## Known limitations
 
-- Welche Szene aktiv ist, weiß Home Assistant nicht. Die Karte markiert die zuletzt aktivierte Szene, solange Lichter an sind.
-- Die Farben der Szenen-Kreise werden aus dem Namen erraten (z. B. „Entspannen“, „Lesen“, „Nordlicht“). Mit `scene_colors` legst du sie selbst fest.
+- Home Assistant does not know which scene is active. The card marks the scene activated last, as long as lights are on.
+- The colors of the scene circles are guessed from the name (for example "Relax", "Read", "Aurora", also in German). Set them yourself with `scene_colors`.
 
-## Fehlerbehebung
+## Troubleshooting
 
-- **Nach einem Update sieht die Karte noch aus wie vorher.** Die Seite mit leerem Cache neu laden oder die Home-Assistant-App neu starten.
-- **Eine Lampe oder ein Sensor fehlt.** Prüfe, ob die Entität oder ihr Gerät dem Raum zugeordnet ist (**Einstellungen › Bereiche**). Versteckte und Diagnose-Entitäten lässt die Karte absichtlich weg; mit `include_entities` holst du sie trotzdem dazu.
-- **Eine Lampe zeigt keine Farben.** Die Karte zeigt nur, was die Lampe in `supported_color_modes` meldet. Unter **Entwicklerwerkzeuge › Zustände** siehst du, was deine Lampe kann.
+- **The card still looks like the old version after an update.** Reload the page with an empty cache, or restart the Home Assistant app.
+- **A light or sensor is missing.** Check that the entity or its device is assigned to the room (**Settings → Areas**). The card leaves out hidden and diagnostic entities on purpose; add them with `include_entities`.
+- **A light shows no colors.** The card shows only what the light reports in `supported_color_modes`. **Developer tools → States** shows what your light supports.
 
 <!-- ha-marketplace:exclude-start -->
-## Entwicklung
+## Development
 
-Die Karte ist eine einzelne JavaScript-Datei ohne Abhängigkeiten und ohne Build-Schritt.
+The card is a single JavaScript file without dependencies and without a build step.
 
-- `demo/` – die [Live-Demo](https://pfillip.github.io/custom-hue-card/). Sie lässt die Karte im offiziellen Live-Demo-Embed von Home Assistant laufen und braucht Zugriff auf `demo.home-assistant.io`. Bei jedem Push auf `main` wird sie auf GitHub Pages veröffentlicht.
-- `dev/` – eine Testseite mit Karte und Editor, ohne Internet. Unter Windows startet `dev/serve.ps1` einen Webserver auf `http://localhost:8765`; mit `?data=ha-demo` lädt sie Entitäten aus der offiziellen Home-Assistant-Demo.
-- `docs/make-images.ps1` erzeugt die Bilder dieses README und das Vorschaubild des Repos aus `docs/shot.html` (braucht Edge oder Chrome).
+- `demo/` – the [live demo](https://pfillip.github.io/custom-hue-card/). It runs the card in the official Home Assistant live-demo embed and needs access to `demo.home-assistant.io`. Every push to `main` publishes it to GitHub Pages.
+- `dev/` – an offline test page with the card and the editor (in German). On Windows `dev/serve.ps1` starts a web server on `http://localhost:8765`; with `?data=ha-demo` it loads entities taken from the official Home Assistant demo.
+- `docs/make-images.ps1` renders the pictures of this README and the social preview from `docs/shot.html` (needs Edge or Chrome).
 
-Releases baut GitHub Actions: Ein Release mit einem Tag wie `v0.2.0` oder `v0.2.0-beta.1` veröffentlichen, dann schreibt der Workflow `Release` die Version in `hue-room-card.js` und hängt die Datei an das Release an. HACS installiert genau diese Datei. Für ein Release, das vor dem Workflow entstanden ist: **Actions › Release › Run workflow** und den Tag eintragen.
+Releases are built by GitHub Actions: publish a release with a tag like `v0.2.0` or `v0.2.0-beta.1`, and the `Release` workflow writes the version into `hue-room-card.js` and attaches the file to the release. HACS installs exactly that file. For a release made before the workflow existed: **Actions → Release → Run workflow** with its tag.
 <!-- ha-marketplace:exclude-end -->
 
-## Lizenz
+## License
 
-MIT, siehe [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).

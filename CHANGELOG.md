@@ -10,6 +10,7 @@
 - **Live-Demo** auf [GitHub Pages](https://pfillip.github.io/custom-hue-card/): Die Karte läuft im offiziellen Live-Demo-Embed von Home Assistant, mit echtem Dashboard-Look, Theme- und Sprachumschaltung und automatischer Raum-Erkennung.
 
 ### Geändert
+- **README, Live-Demo und Bilder auf Englisch**, wie bei der Very Custom Energy House Card. Der Changelog bleibt auf Deutsch, die Testseite in `dev/` auch.
 - README nach dem Vorbild der Very Custom Energy House Card: Buttons für Marketplace und HACS, Bilder mit festen Adressen (damit sie auch im Marketplace erscheinen), Installation und Entwicklerhinweise werden im Marketplace ausgeblendet, Fehlerbehebung.
 - Die Testseite ohne Internet liegt jetzt in `dev/`, `demo/` ist die Live-Demo.
 - Workflows: `actions/checkout@v7` (die Node-20-Warnung ist weg), die HACS-Prüfung läuft ohne Schreibrechte (`permissions: {}`).

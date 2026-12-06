@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hue Room Card – Bilder für das README</title>
+<title>Hue Room Card – README images</title>
 <!-- Renders one image per ?view=: card-dark, card-light, editor, social. See make-images.ps1. -->
 <link rel="stylesheet" href="../dev/theme.css">
 <style>
@@ -38,7 +38,7 @@
 (() => {
   const view = new URLSearchParams(location.search).get('view') || 'card-dark';
   const stage = document.getElementById('stage');
-  const mock = createMockHass({ dataset: 'sample', onChange: () => {} });
+  const mock = createMockHass({ dataset: 'sample', names: 'en', lang: 'en', onChange: () => {} });
   const hass = mock.hass();
   if (view === 'card-light') document.body.classList.add('light');
 
@@ -57,10 +57,10 @@
   if (view === 'social') {
     stage.innerHTML = `<div class="social"><div class="glow"></div>
       <div class="text">
-        <div class="kicker">Home Assistant · Dashboard-Karte</div>
+        <div class="kicker">Home Assistant · Dashboard card</div>
         <h1>Hue Room Card</h1>
-        <p>Lampen, Szenen, Schalter und Sensoren eines Raums. Alles auf einen Blick, ohne Popups.</p>
-        <ul><li>Raum wählen, fertig</li><li>Kacheln nach Lampen-Fähigkeit</li><li>Visueller Editor</li><li>HACS</li></ul>
+        <p>Lights, scenes, switches and sensors of a room. Everything at a glance, no popups.</p>
+        <ul><li>Pick a room, done</li><li>Tiles fit each light</li><li>Visual editor</li><li>HACS</li></ul>
       </div>
       <div class="cardbox"></div></div>`;
     stage.querySelector('.cardbox').appendChild(makeCard(null));
@@ -72,7 +72,7 @@
     stage.querySelector('.panel').appendChild(editor);
   } else {
     stage.innerHTML = '<div class="shot"></div>';
-    stage.querySelector('.shot').appendChild(makeCard('light.stehlampe'));
+    stage.querySelector('.shot').appendChild(makeCard(mock.featured));
   }
 })();
 </script>

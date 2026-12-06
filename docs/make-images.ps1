@@ -15,9 +15,9 @@ if (-not $browser) { throw 'Edge or Chrome is needed to render the images.' }
 $page = ([Uri](Join-Path $docs 'shot.html')).AbsoluteUri
 # view, width, height (CSS pixels), scale
 $shots = @(
-  @('card-dark', 516, 1545, 2),
-  @('card-light', 516, 1545, 2),
-  @('editor', 576, 1156, 2),
+  @('card-dark', 516, 1530, 2),
+  @('card-light', 516, 1530, 2),
+  @('editor', 576, 1200, 2),
   @('social', 1280, 640, 1)
 )
 $profile = Join-Path ([IO.Path]::GetTempPath()) 'hue-room-card-shots'
