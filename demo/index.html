@@ -79,7 +79,11 @@
   </section>
 
   <div class="main">
-    <div id="card-slot"></div>
+    <div>
+      <div id="card-slot"></div>
+      <h2 style="font-size:15px;font-weight:500;margin:24px 0 10px;color:var(--secondary-text-color)">Room slider card</h2>
+      <div id="slider-slot"></div>
+    </div>
     <div class="side">
       <p class="note"><strong>Try it:</strong> tap a colored light to expand its whites and colors. Swipe across a slider for brightness. The shelf spots can only switch on and off, the reading lamp can only dim.</p>
       <p class="note"><strong>Rooms on their own:</strong> the card only gets <code>area: living_room</code> and finds lights, scenes, switches and sensors itself. It leaves out the motion sensor battery (diagnostic), a hidden sensor and the Hue group.</p>
@@ -111,6 +115,10 @@
   const card = document.createElement('ha-embed-card');
   card.append(jsonTag(config));
   slot.append(card);
+  // The room slider card for the same room; swipe across it for the brightness.
+  const slider = document.createElement('ha-embed-card');
+  slider.append(jsonTag({ type: 'custom:hue-room-slider-card', area: config.area }));
+  document.getElementById('slider-slot').append(slider);
 
   try {
     await import('https://demo.home-assistant.io/embed.js');

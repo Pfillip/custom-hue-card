@@ -10,7 +10,7 @@
 [![Test](https://github.com/Pfillip/custom-hue-card/actions/workflows/test.yml/badge.svg)](https://github.com/Pfillip/custom-hue-card/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/github/license/Pfillip/custom-hue-card)](LICENSE)
 
-[**▶ Live demo**](https://pfillip.github.io/custom-hue-card/) · [Installation](#installation) · [Quick start](#quick-start) · [Options](#options) · [Changelog](CHANGELOG.md)
+[**▶ Live demo**](https://pfillip.github.io/custom-hue-card/) · [Installation](#installation) · [Quick start](#quick-start) · [Room slider card](#room-slider-card) · [Options](#options) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -37,6 +37,7 @@
 - 👆 **Inline instead of popups** – tap a light to expand its whites and colors inside the card. Swipe for brightness, tap a scene to activate it. Only sensors open Home Assistant's dialog, for their history.
 - 🌈 **The Hue look** – the header takes on the colors of the lights that are on, scenes appear as color circles.
 - ✏️ **Your names, your size** – rename any entity, scale the card and its text to fit your dashboard.
+- 🎚️ **Room slider card** – a second, slim card with just the room as one brightness bar; a tap can open the room's own dashboard.
 - 🎛️ **Visual editor** – set everything up in the dashboard, YAML is optional. English and German.
 
 <!-- ha-marketplace:exclude-start -->
@@ -80,6 +81,28 @@ Everything else is in the visual editor: pick the room, untick single entities, 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/editor.png" alt="The visual editor: title, room picker, a switch to load entities automatically and the list of found entities with check boxes and labels such as Whites, Color, Dimmable, On/off and Light group" width="420">
 </p>
+
+## Room slider card
+
+A slim card with just the room: one bar in the colors of the lights that are on, that is the room's brightness slider, and the room switch. It fits a single row of a sections view; put several next to each other as an overview of your home.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/slider.png" alt="Two room slider cards: a living room in the colors of its lights at 61 percent, and a hallway with all lights off" width="420">
+</p>
+
+```yaml
+type: custom:hue-room-slider-card
+area: living_room
+tap_action:
+  action: navigate
+  navigation_path: /dashboard-lights/living-room
+```
+
+- **Swipe** across the bar to set the brightness, relative or absolute as in the room card (`room_brightness`).
+- **Tap** and **hold** run Home Assistant's standard actions, `tap_action` and `hold_action`: open another dashboard (`navigate`), `more-info`, `url`, `perform-action`, with a confirmation if you set one. In the card editor they use the same action editor as the built-in cards. Without a tap action, a tap sets the brightness where you tap.
+- With the keyboard, the arrow keys set the brightness and Enter runs the tap action.
+
+It takes `area`, `name`, `auto_entities`, `exclude_entities`, `include_entities`, `names`, `room_brightness`, `scale` and `font_scale` like the room card, and only uses the lights.
 
 ## Options
 

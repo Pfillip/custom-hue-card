@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hue Room Card – README images</title>
-<!-- Renders one image per ?view=: card-dark, card-light, editor, social. See make-images.ps1. -->
+<!-- Renders one image per ?view=: card-dark, card-light, slider, editor, social. See make-images.ps1. -->
 <link rel="stylesheet" href="../dev/theme.css">
 <style>
   html, body { overflow: hidden; }
@@ -64,6 +64,15 @@
       </div>
       <div class="cardbox"></div></div>`;
     stage.querySelector('.cardbox').appendChild(makeCard(null));
+  } else if (view === 'slider') {
+    // The room slider card: a lit living room and a hallway with its light off.
+    stage.innerHTML = '<div class="shot" style="display:flex;flex-direction:column;gap:12px"></div>';
+    for (const area of ['living_room', 'hallway']) {
+      const card = document.createElement('hue-room-slider-card');
+      card.setConfig({ type: 'custom:hue-room-slider-card', area, tap_action: { action: 'navigate', navigation_path: '/lights' } });
+      card.hass = hass;
+      stage.querySelector('.shot').appendChild(card);
+    }
   } else if (view === 'editor') {
     stage.innerHTML = '<div class="shot editor"><div class="panel"></div></div>';
     const editor = document.createElement('hue-room-card-editor');

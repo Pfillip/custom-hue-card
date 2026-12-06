@@ -710,6 +710,139 @@
     }
   });
 
+  // ---- the room slider card
+  async function mountSlider(w, config = {}) {
+    const calls = [];
+    let card = null;
+    const mock = w.createMockHass({
+      dataset: 'sample', lang: 'de',
+      onCall: (domain, service, data) => calls.push({ domain, service, data }),
+      onChange: (hass) => { if (card) card.hass = hass; }
+    });
+    card = w.document.createElement('hue-room-slider-card');
+    w.document.body.appendChild(card);
+    card.setConfig(Object.assign({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' }, config));
+    card.hass = mock.hass();
+    await tick(w);
+    const actions = [];
+    card.addEventListener('hass-action', (ev) => actions.push(ev.detail));
+    const sr = card.shadowRoot;
+    const bar = sr.querySelector('[data-slider="__room"]');
+    if (bar) fixRect(bar);
+    return { card, sr, calls, actions, bar, $: (s) => sr.querySelector(s), $$: (s) => Array.from(sr.querySelectorAll(s)), done: () => card.remove() };
+  }
+
+  cases.push(
+    {
+      name: 'room slider card: one bar with the room, its brightness and the room switch, nothing else',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w);
+        assert.ok(w.customCards.some((c) => c.type === 'hue-room-slider-card' && c.preview === true), 'in the card picker');
+        assert.equal(t.$('.slim-row .nm1').textContent, 'Wohnzimmer');
+        assert.match(t.$('.slim-row .sub').textContent, /4 von 6 Lichtern an · 61 %/);
+        assert.ok(t.$('[data-action="room"]'), 'room switch');
+        assert.equal(t.$$('.tile, .scene, .sensor, .row').length, 0);
+        assert.ok(t.$('ha-card').classList.contains('slim'));
+        assert.equal(t.card.getCardSize(), 1);
+        t.done();
+      }
+    },
+    {
+      name: 'room slider card: a tap runs the tap action and leaves the lights alone',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, { tap_action: { action: 'navigate', navigation_path: '/dashboard-licht/wohnzimmer' } });
+        pointer(w, t.bar, 'pointerdown', 40);
+        pointer(w, t.bar, 'pointerup', 41);
+        assert.equal(t.actions.length, 1);
+        assert.equal(t.actions[0].action, 'tap');
+        assert.deepEqual(t.actions[0].config.tap_action, { action: 'navigate', navigation_path: '/dashboard-licht/wohnzimmer' });
+        assert.equal(t.calls.length, 0, 'no brightness change');
+        t.done();
+      }
+    },
+    {
+      name: 'room slider card: a swipe still sets the brightness, relative to the lights',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, { tap_action: { action: 'navigate', navigation_path: '/x' } });
+        pointer(w, t.bar, 'pointerdown', 122);
+        pointer(w, t.bar, 'pointermove', 132);
+        pointer(w, t.bar, 'pointermove', 142);
+        pointer(w, t.bar, 'pointerup', 142);
+        assert.equal(t.actions.length, 0, 'no tap action after a swipe');
+        assert.deepEqual(t.calls.map((c) => c.data.brightness_pct).sort((a, b) => a - b), [50, 65, 80, 90]);
+        t.done();
+      }
+    },
+    {
+      name: 'room slider card: without a tap action, a tap sets the brightness where it lands',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, { room_brightness: 'absolute' });
+        pointer(w, t.bar, 'pointerdown', 60);
+        pointer(w, t.bar, 'pointerup', 60);
+        assert.equal(t.actions.length, 0);
+        assert.equal(t.calls.length, 1);
+        assert.equal(t.calls[0].data.brightness_pct, 30);
+        t.done();
+      }
+    },
+    {
+      name: 'room slider card: a hold runs the hold action, without a tap or a brightness change',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, {
+          tap_action: { action: 'navigate', navigation_path: '/x' },
+          hold_action: { action: 'more-info' }
+        });
+        pointer(w, t.bar, 'pointerdown', 40);
+        await tick(w, 600);
+        pointer(w, t.bar, 'pointerup', 40);
+        assert.deepEqual(t.actions.map((a) => a.action), ['hold']);
+        assert.equal(t.calls.length, 0);
+        t.done();
+      }
+    },
+    {
+      name: 'room slider card: Enter runs the tap action, arrow keys still set the brightness',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, { tap_action: { action: 'navigate', navigation_path: '/x' } });
+        t.bar.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }));
+        assert.deepEqual(t.actions.map((a) => a.action), ['tap']);
+        assert.ok(t.bar.getAttribute('aria-description'), 'screen readers hear that it opens something');
+        t.bar.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }));
+        await tick(w, 400);
+        assert.ok(t.calls.length > 0, 'arrow key changed the brightness');
+        t.done();
+      }
+    },
+    {
+      name: 'room slider card: rejects an action that is not an object',
+      run: ({ window: w, assert }) => {
+        const card = w.document.createElement('hue-room-slider-card');
+        let message = '';
+        try { card.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer', tap_action: 'navigate' }); } catch (e) { message = e.message; }
+        assert.match(message, /tap_action must be an action/);
+      }
+    },
+    {
+      name: 'room slider card: its editor shows the lights and the actions, not scenes, order or columns',
+      run: async ({ window: w, assert }) => {
+        const editor = w.document.createElement('hue-room-slider-card-editor');
+        w.document.body.appendChild(editor);
+        editor.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' });
+        editor.hass = w.createMockHass({ dataset: 'sample' }).hass();
+        await tick(w);
+        const sr = editor.shadowRoot;
+        const ids = Array.from(sr.querySelectorAll('input[data-k="entity"]')).map((i) => i.dataset.id);
+        assert.ok(ids.length > 0 && ids.every((id) => id.startsWith('light.')), 'only lights');
+        assert.ok(!sr.querySelector('details.order'), 'no order');
+        assert.ok(!sr.querySelector('[data-k="show_scenes"]'), 'no sections');
+        assert.ok(!sr.querySelector('[data-k="columns"]'), 'no columns');
+        assert.ok(sr.querySelector('[data-k="scale"]'), 'size is there');
+        assert.ok(/tap_action|Tippen|Aktion/.test(sr.textContent), 'actions section');
+        editor.remove();
+      }
+    }
+  );
+
   if (typeof module !== 'undefined' && module.exports) module.exports = cases;
   else root.HRC_TEST_CASES = cases;
 })(typeof window !== 'undefined' ? window : this);

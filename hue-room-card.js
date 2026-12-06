@@ -11,6 +11,8 @@
   const VERSION = '0.1.0';
   const CARD_TAG = 'hue-room-card';
   const EDITOR_TAG = 'hue-room-card-editor';
+  const SLIDER_TAG = 'hue-room-slider-card';
+  const SLIDER_EDITOR_TAG = 'hue-room-slider-card-editor';
 
   // ---------------------------------------------------------------- i18n
 
@@ -19,6 +21,8 @@
       lights_on: '{n} of {total} lights on',
       all_off: 'All lights off',
       room_brightness: 'Room brightness',
+      room_brightness_of: 'Brightness of {name}',
+      slider_tap_hint: 'Swipe for brightness, tap or press Enter to open',
       scenes: 'Scenes',
       lights: 'Lights',
       devices: 'Switches & devices',
@@ -57,6 +61,11 @@
       e_remove: 'Remove {name}',
       e_sections: 'Sections',
       e_columns: 'Light tiles per row',
+      e_actions: 'Actions',
+      e_actions_hint: 'A swipe across the bar sets the brightness. A tap or a hold runs these actions, for example to open the room\'s own dashboard. Without a tap action, a tap sets the brightness where you tap.',
+      e_actions_yaml: 'Set tap_action and hold_action in the YAML editor, as for any Home Assistant card.',
+      e_tap_action: 'Tap action',
+      e_hold_action: 'Hold action',
       e_order: 'Order',
       e_order_hint: 'Move entities up or down. Anything you have not placed keeps the automatic order, at the end of its section.',
       e_up: 'Move {name} up',
@@ -94,6 +103,8 @@
       lights_on: '{n} von {total} Lichtern an',
       all_off: 'Alle Lichter aus',
       room_brightness: 'Raumhelligkeit',
+      room_brightness_of: 'Helligkeit {name}',
+      slider_tap_hint: 'Wischen für die Helligkeit, Tippen oder Eingabetaste zum Öffnen',
       scenes: 'Szenen',
       lights: 'Lichter',
       devices: 'Schalter & Geräte',
@@ -131,6 +142,11 @@
       e_remove: '{name} entfernen',
       e_sections: 'Bereiche der Karte',
       e_columns: 'Lampen-Kacheln pro Zeile',
+      e_actions: 'Aktionen',
+      e_actions_hint: 'Wischen über die Leiste setzt die Helligkeit. Tippen oder Gedrückthalten führt diese Aktionen aus, zum Beispiel um das Dashboard des Raums zu öffnen. Ohne Aktion beim Tippen setzt ein Tipp die Helligkeit an dieser Stelle.',
+      e_actions_yaml: 'Stelle tap_action und hold_action im YAML-Editor ein, wie bei jeder Home-Assistant-Karte.',
+      e_tap_action: 'Aktion beim Tippen',
+      e_hold_action: 'Aktion beim Gedrückthalten',
       e_order: 'Reihenfolge',
       e_order_hint: 'Verschiebe Entitäten nach oben oder unten. Was du nicht platziert hast, folgt in der automatischen Reihenfolge am Ende seines Bereichs.',
       e_up: '{name} nach oben',
@@ -576,6 +592,13 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .sensor .sub{font-size:12px}
 .sensor .val{display:block;font-size:17px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg{padding:16px;color:var(--hrc-sub);font-size:14px}
+ha-card.slim{padding:0}
+.slim-row{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 8px;background:var(--hrc-tile);transition:background .4s,color .4s}
+.slim-bar{flex:1;min-width:0;height:48px;border-radius:14px;background:rgba(127,127,127,.16)}
+.slim-lbl{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;pointer-events:none;min-width:0}
+.slim-lbl .ricon{width:36px;height:36px;border-radius:11px}
+.slim-lbl .nm1{font-size:15px}
+.lit .sub{color:inherit;opacity:.75}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
 
@@ -770,6 +793,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       };
       const lang = ((h.locale && h.locale.language) || h.language || 'en').replace(/[^a-zA-Z-]/g, '');
       if (card.getAttribute('lang') !== lang) card.setAttribute('lang', lang);
+      if (card.classList.contains('slim') !== !!this._slim) card.classList.toggle('slim', !!this._slim);
       set('--hrc-cols', String(clamp(Number(c.columns) || 2, 1, 4)));
       set('--hrc-s', String(percent(c.scale, 60, 140, SIZE_DEFAULTS.scale)));
       set('--hrc-fs', String(percent(c.font_scale, 70, 160)));
@@ -884,8 +908,8 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       };
     }
 
-    _renderHeader(title, lights, lit, area) {
-      const h = this._hass;
+    // What the room slider and the room's colors show, for the header and the room slider card.
+    _roomSummary(lights, lit, area) {
       const t = this._t;
       // The room slider shows the average of the dimmable lights that are on (the point the
       // relative room brightness moves from); with none dimmable, of all lights that are on.
@@ -899,13 +923,20 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
         const fg = avgLum > DARK_TEXT_FROM ? '#141414' : '#ffffff';
         style = `background:${litSurface(cols.length > 1 ? `linear-gradient(120deg, ${cols.join(', ')})` : cols[0], fg)};color:${fg}`;
       }
-      const temp = this._ents.sensors.find((id) => h.states[id].attributes.device_class === 'temperature');
       const status = lights.length
         ? (lit.length ? t('lights_on', { n: lit.length, total: lights.length }) : t('all_off'))
         : '';
-      const meta = [status, temp ? this._fmt(temp) : ''].filter(Boolean).join(' · ');
-      const areaIcon = area && area.icon && customElements.get('ha-icon')
+      const icon = area && area.icon && customElements.get('ha-icon')
         ? `<ha-icon icon="${esc(area.icon)}"></ha-icon>` : svg(ICONS.room);
+      return { avg, style, status, icon, briLabel: lit.length ? avg + ' %' : t('off') };
+    }
+
+    _renderHeader(title, lights, lit, area) {
+      const h = this._hass;
+      const t = this._t;
+      const { avg, style, status, icon: areaIcon } = this._roomSummary(lights, lit, area);
+      const temp = this._ents.sensors.find((id) => h.states[id].attributes.device_class === 'temperature');
+      const meta = [status, temp ? this._fmt(temp) : ''].filter(Boolean).join(' · ');
 
       let controls = '';
       if (lights.length) {
@@ -1166,13 +1197,43 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       if (target.length) this._call('light', 'turn_on', { entity_id: target, brightness_pct: pct });
     }
 
+    // ---- Home Assistant's standard actions (tap_action, hold_action), on a slider that has them:
+    // a tap or a hold runs the action, a swipe still sets the brightness.
+    _actionsOn(el) {
+      return !!this._sliderActions && el.dataset.slider === '__room';
+    }
+
+    _hasAction(kind) {
+      const a = this._config[`${kind}_action`];
+      return !!(a && a.action && a.action !== 'none');
+    }
+
+    // The standard way a card hands an action to Home Assistant, which runs it as for its own
+    // cards: navigate, more-info, url, perform-action, toggle, with a confirmation if set.
+    _fireAction(kind) {
+      const c = this._config;
+      const config = { entity: c.entity, tap_action: c.tap_action, hold_action: c.hold_action };
+      this.dispatchEvent(new CustomEvent('hass-action', { detail: { config, action: kind }, bubbles: true, composed: true }));
+    }
+
     _onPointerDown(ev) {
       const el = this._sliderFrom(ev);
       if (!el || el.getAttribute('aria-disabled') === 'true' || ev.button > 0) return;
       if (el.dataset.slider === '__room') this._roomPlan = null;
-      this._drag = { el, pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY, active: ev.pointerType === 'mouse' };
+      const actions = this._actionsOn(el);
+      // With actions, a mouse press is a tap until it moves, like a finger.
+      const d = { el, pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY, active: ev.pointerType === 'mouse' && !actions };
+      this._drag = d;
       try { el.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
-      if (this._drag.active) {
+      if (actions && this._hasAction('hold')) {
+        d.holdTimer = setTimeout(() => {
+          if (this._drag === d && !d.active) {
+            d.held = true;
+            this._fireAction('hold');
+          }
+        }, 500);
+      }
+      if (d.active) {
         el.classList.add('dragging');
         this._setSlider(el, this._pctAt(el, ev.clientX));
       }
@@ -1180,11 +1241,12 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 
     _onPointerMove(ev) {
       const d = this._drag;
-      if (!d || d.pointerId !== ev.pointerId) return;
+      if (!d || d.pointerId !== ev.pointerId || d.held) return;
       if (!d.active) {
         // On touch, start only once the finger clearly moves sideways; vertical swipes scroll the page.
         if (Math.abs(ev.clientX - d.startX) < 6) return;
         d.active = true;
+        clearTimeout(d.holdTimer);
         d.el.classList.add('dragging');
       }
       this._setSlider(d.el, this._pctAt(d.el, ev.clientX));
@@ -1194,7 +1256,17 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const d = this._drag;
       if (!d || d.pointerId !== ev.pointerId) return;
       this._drag = null;
+      clearTimeout(d.holdTimer);
       d.el.classList.remove('dragging');
+      if (d.held) {
+        // The hold action ran already; the brightness stays as it was.
+        this._roomPlan = null;
+        commit = false;
+      } else if (commit && !d.active && this._actionsOn(d.el) && this._hasAction('tap')) {
+        this._fireAction('tap');
+        this._roomPlan = null;
+        commit = false;
+      }
       if (commit) {
         // A tap without movement sets the value where it landed.
         if (!d.active) this._setSlider(d.el, this._pctAt(d.el, ev.clientX));
@@ -1231,6 +1303,12 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
     _onKeyDown(ev) {
       const el = this._sliderFrom(ev);
       if (!el || el.getAttribute('aria-disabled') === 'true') return;
+      // Enter or Space on a slider with a tap action runs it, like a tap.
+      if ((ev.key === 'Enter' || ev.key === ' ') && this._actionsOn(el) && this._hasAction('tap')) {
+        ev.preventDefault();
+        this._fireAction('tap');
+        return;
+      }
       const now = Number(el.getAttribute('aria-valuenow')) || 0;
       const steps = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -10, PageUp: 10 };
       let next;
@@ -1253,6 +1331,63 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
           this._update();
         }
       }, 350);
+    }
+  }
+
+  // ---------------------------------------------------------------- the room slider card
+
+  // Only the room: one slim bar that is the room's brightness slider, in the colors of its
+  // lights, with the room switch. A swipe sets the brightness; a tap or a hold runs Home
+  // Assistant's standard actions, for example to open the room's own dashboard.
+  class HueRoomSliderCard extends HueRoomCard {
+    static getConfigElement() {
+      return document.createElement(SLIDER_EDITOR_TAG);
+    }
+
+    static getStubConfig(hass) {
+      return HueRoomCard.getStubConfig(hass);
+    }
+
+    constructor() {
+      super();
+      this._slim = true;
+      this._sliderActions = true;
+    }
+
+    setConfig(config) {
+      for (const key of ['tap_action', 'hold_action']) {
+        if (config && config[key] != null && (typeof config[key] !== 'object' || Array.isArray(config[key]))) {
+          throw new Error(`${key} must be an action, e.g. action: navigate`);
+        }
+      }
+      super.setConfig(config);
+    }
+
+    getCardSize() {
+      return 1;
+    }
+
+    getGridOptions() {
+      return { columns: 6, min_columns: 3 };
+    }
+
+    _renderCard(area) {
+      const c = this._config;
+      const t = this._t;
+      const areaName = area ? area.name : '';
+      const title = c.name || areaName;
+      const lights = this._ents.lights.map((id) => this._lightModel(id, areaName));
+      if (!lights.length) return `<div class="msg">${esc(t('empty'))}</div>`;
+      const lit = lights.filter((l) => l.on);
+      const { avg, style, status, icon, briLabel } = this._roomSummary(lights, lit, area);
+      const hint = this._hasAction('tap') ? ` aria-description="${esc(t('slider_tap_hint'))}"` : '';
+      return `<div class="slim-row ${lit.length ? 'lit' : ''}" style="${style}">
+  <div class="slider slim-bar" data-slider="__room" data-fk="s-__room" role="slider" tabindex="0" aria-label="${esc(t('room_brightness_of', { name: title }))}"${hint} aria-valuemin="1" aria-valuemax="100" aria-valuenow="${avg}">
+    <div class="fill" style="width:${avg}%"></div>
+    <div class="slim-lbl"><span class="ricon">${icon}</span><span class="txt"><span class="nm1">${esc(title)}</span><span class="sub">${esc(status)}${lit.length ? ` · <span data-bri-label="__room">${esc(briLabel)}</span>` : ''}</span></span></div>
+  </div>
+  <button class="switch" data-action="room" data-fk="room" aria-pressed="${lit.length > 0}" aria-label="${esc(t('toggle_room', { name: title }))}"><span></span></button>
+</div>`;
     }
   }
 
@@ -1366,12 +1501,12 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
 
     // HA loads its entity picker lazily; borrowing the entities card editor makes it available.
     async _loadPicker() {
-      if (customElements.get('ha-entity-picker') || !window.loadCardHelpers) return;
+      if ((customElements.get('ha-entity-picker') && customElements.get('ha-form')) || !window.loadCardHelpers) return;
       try {
         const helpers = await window.loadCardHelpers();
         const card = await helpers.createCardElement({ type: 'entities', entities: [] });
         if (card && card.constructor.getConfigElement) await card.constructor.getConfigElement();
-        if (customElements.get('ha-entity-picker')) this._render();
+        if (customElements.get('ha-entity-picker') || customElements.get('ha-form')) this._render();
       } catch (_) { /* fall back to the text field */ }
     }
 
@@ -1389,6 +1524,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
         for (const [id, n] of Object.entries(clean.names)) if (typeof n === 'string' && n.trim()) names[id] = n.trim();
         if (Object.keys(names).length) clean.names = names; else delete clean.names;
       }
+      for (const k of ['tap_action', 'hold_action']) if (!clean[k] || !clean[k].action) delete clean[k];
       if (Array.isArray(clean.order)) clean.order = [...new Set(clean.order)];
       if (Array.isArray(clean.order) && !clean.order.length) delete clean.order;
       if (clean.scene_colors) {
@@ -1547,7 +1683,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
         return `<div class="ord-hd"><h4>${esc(sectionTitles[s])}</h4>${placed ? `<button class="link" data-act="order-reset" data-section="${s}" aria-label="${esc(t('e_order_reset', { section: sectionTitles[s] }))}">${esc(t('e_order_auto'))}</button>` : ''}</div>
 <div class="list">${rows}</div>`;
       }).join('');
-      const orderSection = orderGroups ? `<details class="order" ${this._orderOpen ? 'open' : ''}>
+      const orderSection = orderGroups && !this._slim ? `<details class="order" ${this._orderOpen ? 'open' : ''}>
     <summary><h3>${esc(t('e_order'))}</h3>${svg('<path d="M6 9l6 6 6-6"/>', 18, 'class="chev"')}</summary>
     <p class="hint">${esc(t('e_order_hint'))}</p>
     ${orderGroups}
@@ -1556,7 +1692,8 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
 
       let found = '';
       if (c.area && auto) {
-        const items = discover(h, c);
+        // The room slider card only uses the lights.
+        const items = discover(h, c).filter((f) => !this._slim || f.section === 'lights');
         const groups = { lights: [], scenes: [], devices: [], sensors: [] };
         for (const f of items) groups[f.section].push(f);
         const total = items.length;
@@ -1638,13 +1775,17 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
     <p class="hint" id="hrc-name-hint">${esc(t('e_display_name_hint'))}</p>
   </section>
   ${orderSection}
-  <section>
+  ${this._slim ? `<section>
+    <h3>${esc(t('e_actions'))}</h3>
+    <p class="hint">${esc(t('e_actions_hint'))}</p>
+    ${customElements.get('ha-form') ? '<div data-actions style="margin-top:10px"></div>' : `<p class="hint">${esc(t('e_actions_yaml'))}</p>`}
+  </section>` : `<section>
     <h3>${esc(t('e_sections'))}</h3>
     <div class="checks" style="margin-top:10px">
       ${showBox('show_scenes', t('scenes'))}${showBox('show_lights', t('lights'))}
       ${showBox('show_devices', t('devices'))}${showBox('show_sensors', t('sensors'))}
     </div>
-  </section>
+  </section>`}
   <section>
     <h3>${esc(t('e_appearance'))}</h3>
     <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
@@ -1658,18 +1799,36 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
         <option value="absolute" ${c.room_brightness === 'absolute' ? 'selected' : ''}>${esc(t('e_rb_absolute'))}</option>
       </select>
     </label>
-    <label class="f" style="margin-top:14px">${esc(t('e_columns'))}
+    ${this._slim ? '' : `<label class="f" style="margin-top:14px">${esc(t('e_columns'))}
       <select data-k="columns">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(c.columns || 2) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
-    </label>
+    </label>`}
   </section>
 </div>`;
+
+      // Tap and hold use Home Assistant's own action editor, the one its built-in cards use.
+      const actionsSlot = this.shadowRoot.querySelector('[data-actions]');
+      if (actionsSlot) {
+        const form = document.createElement('ha-form');
+        form.hass = h;
+        form.data = { tap_action: c.tap_action, hold_action: c.hold_action };
+        form.schema = [
+          { name: 'tap_action', selector: { ui_action: {} } },
+          { name: 'hold_action', selector: { ui_action: {} } }
+        ];
+        form.computeLabel = (s) => t(`e_${s.name}`);
+        form.addEventListener('value-changed', (ev) => {
+          const v = (ev.detail && ev.detail.value) || {};
+          this._emit({ ...this._config, tap_action: v.tap_action, hold_action: v.hold_action });
+        });
+        actionsSlot.appendChild(form);
+      }
 
       if (usePicker) {
         const slot = this.shadowRoot.querySelector('[data-picker]');
         const picker = document.createElement('ha-entity-picker');
         picker.hass = h;
         picker.label = t('e_add');
-        picker.includeDomains = Object.keys(SECTION_BY_DOMAIN);
+        picker.includeDomains = this._slim ? ['light'] : Object.keys(SECTION_BY_DOMAIN);
         picker.addEventListener('value-changed', (ev) => {
           const v = ev.detail && ev.detail.value;
           if (v) this._addInclude(v);
@@ -1691,12 +1850,37 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
     }
   }
 
+  // The room slider card's editor: the same, with the lights only and the tap and hold actions
+  // in place of scenes, order, sections and columns.
+  class HueRoomSliderCardEditor extends HueRoomCardEditor {
+    constructor() {
+      super();
+      this._slim = true;
+    }
+  }
+
   // ---------------------------------------------------------------- registration
 
   if (!customElements.get(CARD_TAG)) customElements.define(CARD_TAG, HueRoomCard);
   if (!customElements.get(EDITOR_TAG)) customElements.define(EDITOR_TAG, HueRoomCardEditor);
+  if (!customElements.get(SLIDER_TAG)) customElements.define(SLIDER_TAG, HueRoomSliderCard);
+  if (!customElements.get(SLIDER_EDITOR_TAG)) customElements.define(SLIDER_EDITOR_TAG, HueRoomSliderCardEditor);
 
   window.customCards = window.customCards || [];
+  if (!window.customCards.some((c) => c.type === SLIDER_TAG)) {
+    window.customCards.push({
+      type: SLIDER_TAG,
+      name: 'Hue Room Slider',
+      description: 'One slim bar for a room: its brightness in the colors of its lights, a switch, and a tap action to open its dashboard.',
+      preview: true,
+      documentationURL: 'https://github.com/Pfillip/custom-hue-card#room-slider-card',
+      getEntitySuggestion: (hass, entityId) => {
+        if (domainOf(entityId) !== 'light') return null;
+        const area = areaOf(hass, entityId);
+        return area ? { config: { type: 'custom:' + SLIDER_TAG, area } } : null;
+      }
+    });
+  }
   if (!window.customCards.some((c) => c.type === CARD_TAG)) {
     window.customCards.push({
       type: CARD_TAG,
