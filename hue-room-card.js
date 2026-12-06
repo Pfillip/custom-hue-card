@@ -571,7 +571,8 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .cbtns button{width:44px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--hrc-chip)}
 .sensors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @container (max-width:360px){.sensors{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.sensor{border-radius:16px;padding:10px 12px;background:var(--hrc-tile);min-width:0}
+.sensor{display:block;width:100%;box-sizing:border-box;border-radius:16px;padding:10px 12px;background:var(--hrc-tile);min-width:0;transition:background .2s}
+.sensor:hover{background:var(--hrc-chip)}
 .sensor .sub{font-size:12px}
 .sensor .val{display:block;font-size:17px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg{padding:16px;color:var(--hrc-sub);font-size:14px}
@@ -717,6 +718,14 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       this._ents = resolveEntities(h, this._config);
       const all = [].concat(this._ents.lights, this._ents.scenes, this._ents.devices, this._ents.sensors);
       const area = areaInfo(h, this._config.area);
+      // Home Assistant replaces its formatters when translations arrive, and its registries when
+      // a name, icon or room changes. Neither shows in the states, so a change of them counts too;
+      // the DOM is still only touched where the output differs.
+      const deps = [h.formatEntityState, h.formatEntityName, h.localize, h.entities, h.devices, h.areas];
+      if (!this._deps || deps.some((d, i) => d !== this._deps[i])) {
+        this._deps = deps;
+        this._sig = '';
+      }
       const sig = JSON.stringify([
         this._config, this._expanded, h.locale && h.locale.language, area && [area.name, area.icon],
         all.map((id) => [id, h.states[id] && h.states[id].last_updated])
@@ -1014,9 +1023,10 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 </div>`;
     }
 
+    // A sensor opens Home Assistant's own more-info dialog, with its history.
     _renderSensor(id, areaName) {
       const name = displayName(this._hass, this._config, id, areaName);
-      return `<div class="sensor"><span class="sub">${esc(name)}</span><span class="val">${esc(this._fmt(id))}</span></div>`;
+      return `<button class="sensor" data-action="more-info" data-id="${esc(id)}" data-fk="m-${esc(id)}" aria-haspopup="dialog"><span class="sub">${esc(name)}</span><span class="val">${esc(this._fmt(id))}</span></button>`;
     }
 
     _fmt(id) {
@@ -1072,6 +1082,10 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
           break;
         case 'cover':
           this._call('cover', el.dataset.svc, { entity_id: id });
+          break;
+        case 'more-info':
+          // The standard way a card opens Home Assistant's dialog for an entity.
+          this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: id }, bubbles: true, composed: true }));
           break;
         default:
           break;

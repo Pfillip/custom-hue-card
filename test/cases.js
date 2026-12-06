@@ -677,6 +677,39 @@
     }
   );
 
+  cases.push({
+    name: 'shows sensor values once Home Assistant\'s translations arrive, even if no state changed',
+    run: async ({ window: w, assert }) => {
+      const t = await mount(w);
+      const real = t.card.hass;
+      // Before its translations load, Home Assistant's formatter returns nothing.
+      t.card.hass = Object.assign({}, real, { formatEntityState: () => '' });
+      await tick(w);
+      assert.equal(t.$('.sensor[data-id="sensor.wohnzimmer_luftfeuchte"] .val').textContent, '');
+      // Then it hands over a new formatter; the states are the same objects as before.
+      t.card.hass = Object.assign({}, real, { formatEntityState: (st) => real.formatEntityState(st) });
+      await tick(w);
+      assert.equal(t.$('.sensor[data-id="sensor.wohnzimmer_luftfeuchte"] .val').textContent, '48 %');
+      t.done();
+    }
+  });
+
+  cases.push({
+    name: 'a sensor opens Home Assistant\'s more-info dialog, and sends no action',
+    run: async ({ window: w, assert }) => {
+      const t = await mount(w);
+      const opened = [];
+      t.card.addEventListener('hass-more-info', (ev) => opened.push(ev.detail.entityId));
+      const sensor = t.$('.sensor[data-id="sensor.wohnzimmer_temperatur"]');
+      assert.equal(sensor.localName, 'button', 'a real button, for keyboard and screen readers');
+      assert.equal(sensor.getAttribute('aria-haspopup'), 'dialog');
+      sensor.click();
+      assert.deepEqual(opened, ['sensor.wohnzimmer_temperatur']);
+      assert.equal(t.calls.length, 0);
+      t.done();
+    }
+  });
+
   if (typeof module !== 'undefined' && module.exports) module.exports = cases;
   else root.HRC_TEST_CASES = cases;
 })(typeof window !== 'undefined' ? window : this);

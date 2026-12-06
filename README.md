@@ -34,7 +34,7 @@
 - 🏠 **Pick a room, done** – the card collects every entity assigned to the room, directly or through its device. New devices show up on their own.
 - ✂️ **Exclude and include** – leave out single entities, or add entities from other rooms.
 - 💡 **Tiles that fit each light** – every light shows only what it can do: on/off, brightness, whites within its own kelvin range, or colors.
-- 👆 **Inline instead of popups** – tap a light to expand its whites and colors inside the card. Swipe for brightness, tap a scene to activate it.
+- 👆 **Inline instead of popups** – tap a light to expand its whites and colors inside the card. Swipe for brightness, tap a scene to activate it. Only sensors open Home Assistant's dialog, for their history.
 - 🌈 **The Hue look** – the header takes on the colors of the lights that are on, scenes appear as color circles.
 - ✏️ **Your names, your size** – rename any entity, scale the card and its text to fit your dashboard.
 - 🎛️ **Visual editor** – set everything up in the dashboard, YAML is optional. English and German.
@@ -166,7 +166,7 @@ Colors in `scene_colors` are checked before the card uses them. Hex values (`#rg
 | Scenes | `scene` | Tap to activate |
 | Lights | `light` | On/off, brightness, whites, colors, depending on the light |
 | Switches & devices | `switch`, `fan`, `input_boolean`, `cover` | Switches; covers open/stop/close |
-| Sensors | `sensor`, `binary_sensor` | Shown in the format and language of Home Assistant |
+| Sensors | `sensor`, `binary_sensor` | Shown in the format and language of Home Assistant; tap one for its more-info dialog with the history |
 
 ### What a light can do
 

@@ -4,8 +4,12 @@
 
 ### Neu
 - **Eigene Reihenfolge** (`order`): Lampen, Szenen, Schalter und Sensoren lassen sich selbst sortieren. Im Editor unter „Reihenfolge“ mit Pfeilen nach oben und unten, je Bereich mit „Automatisch sortieren“ zum Zurücksetzen. Platzierte Entitäten kommen zuerst, alles andere folgt in der automatischen Reihenfolge am Ende seines Bereichs, so erscheinen neue Geräte im Raum weiterhin von selbst. Die Pfeile funktionieren mit Tastatur und Screenreader, der Fokus bleibt beim Verschieben auf der Entität.
+- **Sensoren öffnen den Dialog von Home Assistant:** Ein Tipp auf einen Sensor zeigt seinen Verlauf im Standard-Dialog („Mehr Infos“). Die Sensor-Kacheln sind dafür echte Buttons, mit Tastatur und Screenreader bedienbar. Lampen, Szenen und Schalter bleiben ohne Dialog.
 - **Szenenfarben im Editor:** Der Stift neben einer Szene öffnet unter dem Namen ihre Farben. Jede Farbe lässt sich mit einem Farbwähler ändern, es gibt bis zu vier Farben, mindestens eine; „Automatische Farben“ holt die aus dem Namen erratenen zurück.
 - **Relative Raumhelligkeit** (`room_brightness`, Standard `relative`): Der Raum-Slider verschiebt alle eingeschalteten dimmbaren Lampen um denselben Betrag, die Abstände zwischen ihnen bleiben wie in der Hue-App erhalten. Aus 50 % und 80 % werden 60 % und 90 %, wenn der Raum von 65 % auf 75 % gezogen wird. Die Lampen-Kacheln ziehen beim Schieben live mit. Keine Lampe geht über 100 % oder unter 1 %, Dimmen schaltet also keine Lampe aus; innerhalb einer Bewegung rechnet die Karte vom Startwert, so kommen die Abstände zurück, wenn man wieder zurückzieht. Mit `room_brightness: absolute` (im Editor unter „Darstellung“) bekommen wie bisher alle Lampen denselben Wert.
+
+### Behoben
+- Sensoren konnten ohne Wert erscheinen, wenn die Karte gezeichnet wurde, bevor Home Assistant seine Übersetzungen geladen hatte: Die Karte hat danach nicht neu gezeichnet, weil sich an den Zuständen nichts geändert hatte. Jetzt reagiert sie auch, wenn Home Assistant seine Formatierung oder seine Verzeichnisse (Räume, Geräte, Entitäten) austauscht, zum Beispiel nach einer Umbenennung.
 
 ### Geändert
 - Der Raum-Slider zeigt den Durchschnitt der eingeschalteten **dimmbaren** Lampen. Ein/Aus-Lampen zählten vorher mit 100 % mit und verfälschten den Wert.
