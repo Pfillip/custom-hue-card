@@ -595,10 +595,11 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 ha-card.slim{padding:0}
 .slim-row{display:flex;flex-direction:column;gap:9px;padding:11px 14px 13px;background:var(--hrc-tile);transition:background .4s,color .4s,box-shadow .4s}
 .slim-top{display:flex;align-items:center;gap:12px}
-.slim-head{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
-.slim-icon{display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0}
-.slim-head .nm1{font-size:18px;font-weight:700;line-height:1.2}
-.slim-head .sub{font-size:12.5px;margin-top:1px}
+.slim-head{flex:1;min-width:0;display:flex;align-items:center;gap:14px}
+.slim-icon{display:flex;align-items:center;justify-content:center;width:42px;height:42px;flex-shrink:0}
+.slim-head .nm1{font-size:22px;font-weight:700;line-height:1.15;letter-spacing:-0.01em}
+.slim-head .sub{font-size:14.5px;font-weight:500;margin-top:2px}
+.slim-row.lit .sub{opacity:.88}
 .slim-bar{height:30px;border-radius:10px;background:rgba(127,127,127,.2)}
 .lit .sub{color:inherit;opacity:.75}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -1401,8 +1402,8 @@ ha-card.slim{padding:0}
       const lit = lights.filter((l) => l.on);
       const { avg, style, status, briLabel } = this._roomSummary(lights, lit, area);
       const icon = area && area.icon && customElements.get('ha-icon')
-        ? `<ha-icon icon="${esc(area.icon)}" style="--mdc-icon-size:calc(28px * var(--hrc-s, 1))"></ha-icon>`
-        : svg(ICONS.room, 28);
+        ? `<ha-icon icon="${esc(area.icon)}" style="--mdc-icon-size:calc(34px * var(--hrc-s, 1))"></ha-icon>`
+        : svg(ICONS.room, 34);
       const hint = this._hasAction('tap') ? ` aria-description="${esc(t('slider_tap_hint'))}"` : '';
       // Two rows, like the Hue app's room: icon, name and status with the room switch, and below
       // them the brightness bar across the full width. With a tap action, the name runs it too.
