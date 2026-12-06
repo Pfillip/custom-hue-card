@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hue Room Card – Tests im Browser</title>
+<link rel="stylesheet" href="./theme.css">
+<style>
+  main { max-width: 860px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  #summary { margin: 0 0 16px; color: var(--secondary-text-color); }
+  ol { padding-left: 24px; }
+  li { margin: 4px 0; }
+  .pass::marker { color: #6fd38a; }
+  .fail { color: #ff8a80; }
+  pre { white-space: pre-wrap; font-size: 12px; margin: 4px 0 8px; }
+  #stage { position: absolute; left: -10000px; top: 0; width: 460px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tests im Browser</h1>
+  <p id="summary">Läuft …</p>
+  <ol id="results"></ol>
+</main>
+<div id="stage"></div>
+<script src="../hue-room-card.js"></script>
+<script src="./ha-demo-data.js"></script>
+<script src="./mock-hass.js"></script>
+<script src="../test/cases.js"></script>
+<script>
+(async () => {
+  // The same cases as in CI (Node + jsdom), here in a real browser, with a small assert.
+  const fmt = (v) => { try { return JSON.stringify(v); } catch (_) { return String(v); } };
+  const fail = (msg) => { throw new Error(msg); };
+  const assert = {
+    ok: (v, msg) => { if (!v) fail(msg || `expected a true value, got ${fmt(v)}`); },
+    equal: (a, b, msg) => { if (a !== b) fail(`${msg ? msg + ': ' : ''}expected ${fmt(b)}, got ${fmt(a)}`); },
+    deepEqual: (a, b, msg) => { if (fmt(a) !== fmt(b)) fail(`${msg ? msg + ': ' : ''}expected ${fmt(b)}, got ${fmt(a)}`); },
+    match: (s, re, msg) => { if (!re.test(s)) fail(`${msg ? msg + ': ' : ''}${fmt(s)} does not match ${re}`); }
+  };
+  // Cards mount into an off-screen stage of card width, so layout is like on a dashboard.
+  const stage = document.getElementById('stage');
+  const realAppend = document.body.appendChild.bind(document.body);
+  document.body.appendChild = (node) => stage.appendChild(node);
+  const list = document.getElementById('results');
+  let passed = 0;
+  const failures = [];
+  for (const c of window.HRC_TEST_CASES) {
+    const li = document.createElement('li');
+    li.textContent = c.name;
+    try {
+      await c.run({ window, assert });
+      li.className = 'pass';
+      passed++;
+    } catch (err) {
+      li.className = 'fail';
+      const pre = document.createElement('pre');
+      pre.textContent = err && err.message ? err.message : String(err);
+      li.appendChild(pre);
+      failures.push({ name: c.name, message: pre.textContent });
+    }
+    stage.replaceChildren();
+    list.appendChild(li);
+  }
+  document.body.appendChild = realAppend;
+  const total = window.HRC_TEST_CASES.length;
+  document.getElementById('summary').textContent = `${passed} von ${total} Tests bestanden`;
+  window.__testResults = { passed, total, failures };
+})();
+</script>
+</body>
+</html>

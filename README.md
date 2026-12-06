@@ -7,6 +7,7 @@
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/Pfillip/custom-hue-card?include_prereleases)](https://github.com/Pfillip/custom-hue-card/releases)
 [![Validate](https://github.com/Pfillip/custom-hue-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Pfillip/custom-hue-card/actions/workflows/validate.yml)
+[![Test](https://github.com/Pfillip/custom-hue-card/actions/workflows/test.yml/badge.svg)](https://github.com/Pfillip/custom-hue-card/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/github/license/Pfillip/custom-hue-card)](LICENSE)
 
 [**▶ Live demo**](https://pfillip.github.io/custom-hue-card/) · [Installation](#installation) · [Quick start](#quick-start) · [Options](#options) · [Changelog](CHANGELOG.md)
@@ -199,6 +200,7 @@ The card is a single JavaScript file without dependencies and without a build st
 
 - `demo/` – the [live demo](https://pfillip.github.io/custom-hue-card/). It runs the card in the official Home Assistant live-demo embed and needs access to `demo.home-assistant.io`. Every push to `main` publishes it to GitHub Pages.
 - `dev/` – an offline test page with the card and the editor (in German). On Windows `dev/serve.ps1` starts a web server on `http://localhost:8765`; with `?data=ha-demo` it loads entities taken from the official Home Assistant demo.
+- `test/` – the tests: room discovery, tiles by light capability, names, size, color checks, contrast, controls, in-place updates and the editor. `npm install` then `npm run lint` and `npm test` run them with Node and jsdom; GitHub runs them on every push. Without Node, open `dev/tests.html` through the dev server to run the same cases in your browser.
 - `docs/make-images.ps1` renders the pictures of this README and the social preview from `docs/shot.html` (needs Edge or Chrome).
 
 Releases are built by GitHub Actions: publish a release with a tag like `v0.2.0` or `v0.2.0-beta.1`, and the `Release` workflow writes the version into `hue-room-card.js` and attaches the file to the release. HACS installs exactly that file. For a release made before the workflow existed: **Actions → Release → Run workflow** with its tag.

@@ -8,7 +8,7 @@
   'use strict';
 
   // Set from the release tag by .github/workflows/release.yml.
-  const VERSION = '0.1.0-beta.1';
+  const VERSION = '0.1.0';
   const CARD_TAG = 'hue-room-card';
   const EDITOR_TAG = 'hue-room-card-editor';
 
@@ -713,28 +713,27 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
     // A single long word ("Schreibtischlampe") must not break in the middle where the browser
     // cannot hyphenate (Chrome on Windows has no German dictionary). Shrink that name's text a
     // little, down to 80 %, so its longest word fits; only beyond that does it break.
-    // Measures with a canvas, so fitting never adds anything to the card's DOM, and only names
-    // whose text or width changed since the last fit are measured again.
+    // Measures with a canvas, so fitting never adds anything to the card's DOM. A name is
+    // measured again only when its text, the card's width or the size settings changed;
+    // otherwise it is not touched at all, so an update elsewhere leaves it alone.
     _fitNames() {
       const ctx = (this._measure = this._measure || document.createElement('canvas').getContext('2d'));
+      const card = this._card;
+      const layout = card ? `${this.clientWidth}|${card.style.getPropertyValue('--hrc-s')}|${card.style.getPropertyValue('--hrc-fs')}|${card.style.getPropertyValue('--hrc-cols')}` : '';
       for (const el of this.shadowRoot.querySelectorAll('.nm1.wrap, .scene .nm')) {
         const text = el.textContent;
+        const key = `${text}|${layout}`;
+        if (el._fit && el._fit.key === key) continue;
         const word = text.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
         if (word.length < 8) {
           if (el.style.fontSize) el.style.fontSize = '';
-          el._fit = null;
+          el._fit = { key, size: '' };
           continue;
         }
-        const fitted = el.style.fontSize;
-        if (fitted) el.style.fontSize = '';
+        // Measured at the name's natural size.
+        if (el.style.fontSize) el.style.fontSize = '';
         const available = el.clientWidth;
         const cs = getComputedStyle(el);
-        // Text, room and natural font size (it follows scale and font_scale) decide the fit.
-        const key = `${text}|${available}|${cs.fontSize}|${cs.fontFamily}`;
-        if (el._fit && el._fit.key === key) {
-          if (el._fit.size) el.style.fontSize = el._fit.size;
-          continue;
-        }
         let size = '';
         if (available && ctx) {
           ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;

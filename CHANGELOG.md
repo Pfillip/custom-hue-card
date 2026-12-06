@@ -1,37 +1,37 @@
 # Changelog
 
-## Unveröffentlicht
+## v0.1.0
+
+Erste stabile Version. Enthält alles aus den Vorab-Versionen beta 2 bis beta 6 und die Rückmeldungen aus den Tests darin.
 
 ### Neu
 - **Eigene Anzeigenamen** für jede Entität (`names`). Im Editor über den Stift neben der Entität, auch für zusätzlich eingebundene Entitäten. Ein leerer Name holt den Namen aus Home Assistant zurück. Hilft bei Namen wie „Tasmota-Fussbodenheizung Fussbodenheizung“ oder „Meter Plus 691D Luftfeuchtigkeit“.
 - **Größe der Karte einstellbar** (`scale`, 60–140 %): Kacheln, Abstände, Slider und Schrift werden gemeinsam kleiner oder größer. Im Editor unter „Darstellung“.
 - **Schriftgröße einstellbar** (`font_scale`, 70–160 %), zusätzlich zur Größe.
+- **Schaltleiste für Ein/Aus-Lampen:** Lampen, die nur ein- und ausschalten können, haben dort, wo dimmbare Lampen den Slider haben, eine Leiste „Einschalten“/„Ausschalten“. Alle Lampen-Kacheln haben so dieselbe Form, und neben einer dimmbaren Lampe bleibt keine leere Fläche. Der runde Knopf entfällt bei diesen Lampen, die Leiste ist ihr Schalter.
+- **Live-Demo** auf [GitHub Pages](https://pfillip.github.io/custom-hue-card/): Die Karte läuft im offiziellen Live-Demo-Embed von Home Assistant, mit echtem Dashboard-Look, Theme- und Sprachumschaltung und automatischer Raum-Erkennung.
 
 ### Geändert
 - **Standardgröße 85 %** statt 100 %: Die Karte passt so besser neben die Karten von Home Assistant. Wer die bisherige Größe möchte, setzt `scale: 100`.
-- **Schaltleiste für Ein/Aus-Lampen:** Lampen, die nur ein- und ausschalten können, haben dort, wo dimmbare Lampen den Slider haben, eine Leiste „Einschalten“/„Ausschalten“. Alle Lampen-Kacheln haben so dieselbe Form, und neben einer dimmbaren Lampe bleibt keine leere Fläche. Der runde Knopf entfällt bei diesen Lampen, die Leiste ist ihr Schalter. Der Hinweis „Nur Ein/Aus“ ist weg.
 - **Kräftigere Lichtfarben:** Lampen ohne Farbangabe (Ein/Aus, dimmbar) leuchten in warmem Gold statt in blassem Creme, Farben und Weißtöne werden weniger mit Weiß gemischt. Eingeschaltete Kacheln und die Kopfzeile haben einen leichten Verlauf, oben links heller, unten rechts dunkler.
 - Die Textfarbe auf eingeschalteten Kacheln richtet sich nach dem tatsächlich besseren Kontrast. Alle Farben, die die Karte anzeigen kann, erreichen mindestens 4,8 : 1.
-- Lange Szenennamen wie „Sonnenuntergang“ brechen nicht mehr mitten im Wort um.
+- Der Hinweis „Nur Ein/Aus“ unter Lampen, die nur schalten können, ist weg (siehe Schaltleiste).
+- **README, Live-Demo und Bilder auf Englisch**, im Aufbau der Very Custom Energy House Card: Buttons für Marketplace und HACS, Bilder mit festen Adressen (damit sie auch im Marketplace erscheinen), Installation und Entwicklerhinweise werden im Marketplace ausgeblendet, Fehlerbehebung. Der Changelog bleibt auf Deutsch.
 
 ### Behoben
 - **iOS (App und Safari): Slider funktionierten nicht, und ein Tipp ließ die Seite an den Anfang springen.** Drei Ursachen:
-  - Die Karte hat bei jeder Änderung auch das `ha-card`-Element neu erzeugt. Das zeichnet seinen Inhalt verzögert, die Karte war dadurch kurz nur 26 px hoch, und Safari (ohne Scroll-Verankerung) sprang an den Seitenanfang. Jetzt bleibt `ha-card` bestehen, nur der Inhalt wird getauscht.
+  - Die Karte hat bei jeder Änderung auch das `ha-card`-Element neu erzeugt. Das zeichnet seinen Inhalt verzögert, die Karte war dadurch kurz nur 26 px hoch, und Safari (ohne Scroll-Verankerung) sprang an den Seitenanfang. Jetzt bleibt `ha-card` bestehen.
   - Die Größe (`scale`) lief über CSS `zoom`, das WebKit bei Touch-Koordinaten anders behandelt als Chrome. Jetzt rechnet die Karte alle Maße über CSS-Variablen um; das Aussehen ist pixelgleich.
   - Bei einer seitlichen Wischbewegung auf einem Slider verhindert die Karte jetzt ausdrücklich das Scrollen der Seite, damit iOS die Geste nicht abbricht. Senkrechtes Wischen scrollt weiter die Seite.
-- **iOS: Die Seite sprang auch beim normalen Scrollen zwischendurch an den Anfang.** Die Karte hat bei jeder Zustandsänderung im Raum ihren ganzen Inhalt neu aufgebaut, auch wenn ein Sensor nur denselben Wert erneut meldete. Jetzt vergleicht sie den neuen Inhalt mit dem bestehenden und ändert nur, was wirklich anders ist: Ein neuer Sensorwert ändert genau einen Text, ein unveränderter Wert gar nichts. Kacheln, Slider und Icons bleiben dieselben Elemente; Fokus und Scrollposition der Szenenreihe bleiben erhalten. Die Anpassung langer Namen misst jetzt ohne Hilfselement und nur, wenn sich Name, Breite oder Größe geändert haben.
-- Lange Einzelwörter wie „Schreibtischlampe“ brachen in schmalen Kacheln mitten im Wort um („Schreibtischlamp / e“). Die Karte setzt jetzt die Sprache für die Silbentrennung und verkleinert die Schrift eines solchen Namens notfalls etwas (bis 80 %), damit das Wort ganz bleibt. Erst darunter wird umgebrochen.
+- **iOS: Die Seite sprang auch beim normalen Scrollen zwischendurch an den Anfang.** Die Karte hat bei jeder Zustandsänderung im Raum ihren ganzen Inhalt neu aufgebaut, auch wenn ein Sensor nur denselben Wert erneut meldete. Jetzt vergleicht sie den neuen Inhalt mit dem bestehenden und ändert nur, was wirklich anders ist: Ein neuer Sensorwert ändert genau einen Text, ein unveränderter Wert gar nichts. Kacheln, Slider und Icons bleiben dieselben Elemente; Fokus und Scrollposition der Szenenreihe bleiben erhalten.
+- Lange Einzelwörter wie „Schreibtischlampe“ oder „Sonnenuntergang“ brachen in schmalen Kacheln mitten im Wort um. Die Karte setzt jetzt die Sprache für die Silbentrennung und verkleinert die Schrift eines solchen Namens notfalls etwas (bis 80 %), damit das Wort ganz bleibt. Erst darunter wird umgebrochen.
 
 ### Sicherheit
 - **Farben aus der Konfiguration werden geprüft**, bevor die Karte sie verwendet (`scene_colors`). Erlaubt sind Hex-Werte (`#rgb`, `#rrggbb`, auch mit Alpha), CSS-Farbnamen, `rgb()`/`hsl()` mit Zahlen und Theme-Variablen wie `var(--red-color)`. Alles andere wird ignoriert, der Szenen-Kreis bekommt dann seine Standardfarben.
 - Werte, die eine Integration für eine Lampe meldet (Farbe, Farbtemperatur, Kelvin-Bereich), gelangen nur noch als Zahlen in die Karte.
 
-### Neu
-- **Live-Demo** auf [GitHub Pages](https://pfillip.github.io/custom-hue-card/): Die Karte läuft im offiziellen Live-Demo-Embed von Home Assistant, mit echtem Dashboard-Look, Theme- und Sprachumschaltung und automatischer Raum-Erkennung.
-
-### Geändert
-- **README, Live-Demo und Bilder auf Englisch**, wie bei der Very Custom Energy House Card. Der Changelog bleibt auf Deutsch, die Testseite in `dev/` auch.
-- README nach dem Vorbild der Very Custom Energy House Card: Buttons für Marketplace und HACS, Bilder mit festen Adressen (damit sie auch im Marketplace erscheinen), Installation und Entwicklerhinweise werden im Marketplace ausgeblendet, Fehlerbehebung.
+### Entwicklung
+- **Automatische Tests:** Bei jedem Push prüft GitHub den Code (ESLint) und führt Tests aus: Raum-Erkennung, Kacheln nach Lampen-Fähigkeit, Namen, Größe, Farbprüfung, Kontrast, Bedienung, gezielte Aktualisierung und Editor. Dieselben Tests laufen ohne Node auch im Browser (`dev/tests.html`).
 - Die Testseite ohne Internet liegt jetzt in `dev/`, `demo/` ist die Live-Demo.
 - Workflows: `actions/checkout@v7` (die Node-20-Warnung ist weg), die HACS-Prüfung läuft ohne Schreibrechte (`permissions: {}`).
 

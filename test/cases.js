@@ -1,0 +1,435 @@
+/*
+ * Test cases for the Hue Room Card. They use the card the way Home Assistant does (setConfig, hass,
+ * clicks) and check what it shows and which actions it calls, with the sample room of
+ * dev/mock-hass.js. The same cases run in Node with jsdom (test/card.test.mjs, in CI) and in a
+ * real browser without Node (dev/tests.html).
+ *
+ * Each case gets { window, assert }; assert offers equal, ok, deepEqual and match.
+ */
+(function (root) {
+  'use strict';
+
+  const tick = (w, ms = 0) => new Promise((resolve) => w.setTimeout(resolve, ms));
+
+  // Puts a card on the page with the sample living room; returns helpers to look into it.
+  async function mount(w, config = {}, mockOptions = {}) {
+    const calls = [];
+    let card = null;
+    const mock = w.createMockHass(Object.assign({ dataset: 'sample', lang: 'de' }, mockOptions, {
+      onCall: (domain, service, data) => calls.push({ domain, service, data }),
+      onChange: (hass) => { if (card) card.hass = hass; }
+    }));
+    card = w.document.createElement('hue-room-card');
+    w.document.body.appendChild(card);
+    card.setConfig(Object.assign({}, mock.config, config));
+    card.hass = mock.hass();
+    await tick(w);
+    const sr = card.shadowRoot;
+    return {
+      card, sr, calls, mock,
+      $: (sel) => sr.querySelector(sel),
+      $$: (sel) => Array.from(sr.querySelectorAll(sel)),
+      tile: (id) => {
+        const el = sr.querySelector(`[data-slider="${id}"], .onbar[data-id="${id}"], .pwr[data-id="${id}"]`);
+        return el ? el.closest('.tile') : null;
+      },
+      done: () => card.remove()
+    };
+  }
+
+  // Sends a state that differs from the sample in the given way, like Home Assistant would.
+  function pushState(w, t, id, change) {
+    const h = t.card.hass;
+    const st = JSON.parse(JSON.stringify(h.states[id]));
+    if (change.state !== undefined) st.state = change.state;
+    Object.assign(st.attributes, change.attributes || {});
+    st.last_updated = new Date(Date.now() + Math.random() * 1000).toISOString();
+    t.card.hass = Object.assign({}, h, { states: Object.assign({}, h.states, { [id]: st }) });
+  }
+
+  function pointer(w, el, type, x) {
+    const init = { bubbles: true, composed: true, cancelable: true, clientX: x, clientY: 5, button: 0, pointerId: 1, pointerType: 'mouse' };
+    const ev = w.PointerEvent ? new w.PointerEvent(type, init) : new w.MouseEvent(type, init);
+    if (ev.pointerType !== 'mouse') Object.defineProperty(ev, 'pointerType', { value: 'mouse' });
+    if (ev.pointerId !== 1) Object.defineProperty(ev, 'pointerId', { value: 1 });
+    el.dispatchEvent(ev);
+  }
+
+  // A fixed geometry, so slider positions are the same in jsdom and in a real browser.
+  function fixRect(el) {
+    el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 32, right: 200, bottom: 32, x: 0, y: 0 });
+  }
+
+  function luminance(hex) {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+    return (x + 0.05) / (y + 0.05);
+  };
+
+  const cases = [
+    {
+      name: 'registers the card, its editor and a card picker entry',
+      run: ({ window: w, assert }) => {
+        assert.ok(w.customElements.get('hue-room-card'));
+        assert.ok(w.customElements.get('hue-room-card-editor'));
+        const entry = w.customCards.find((c) => c.type === 'hue-room-card');
+        assert.ok(entry, 'entry in window.customCards');
+        assert.equal(entry.preview, true);
+        assert.match(entry.documentationURL, /github\.com\/Pfillip\/custom-hue-card/);
+      }
+    },
+    {
+      name: 'suggests itself for a light that belongs to a room, not for other entities',
+      run: ({ window: w, assert }) => {
+        const entry = w.customCards.find((c) => c.type === 'hue-room-card');
+        const hass = w.createMockHass({ dataset: 'sample' }).hass();
+        assert.deepEqual(entry.getEntitySuggestion(hass, 'light.stehlampe'), { config: { type: 'custom:hue-room-card', area: 'wohnzimmer' } });
+        assert.equal(entry.getEntitySuggestion(hass, 'sensor.wohnzimmer_temperatur'), null);
+      }
+    },
+    {
+      name: 'rejects invalid configuration with a clear error',
+      run: ({ window: w, assert }) => {
+        const card = w.document.createElement('hue-room-card');
+        let message = '';
+        try { card.setConfig({ type: 'custom:hue-room-card', exclude_entities: 'light.x' }); } catch (e) { message = e.message; }
+        assert.match(message, /exclude_entities must be a list/);
+        message = '';
+        try { card.setConfig({ type: 'custom:hue-room-card', names: ['x'] }); } catch (e) { message = e.message; }
+        assert.match(message, /names must map/);
+      }
+    },
+    {
+      name: 'finds the entities of the room, directly and through their device',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const lights = t.$$('.tile').map((tile) => tile.querySelector('.nm1').textContent);
+        assert.deepEqual(lights, ['Deckenlampe', 'Hue Go', 'Leselampe', 'Regal-Spots', 'Stehlampe', 'TV Lightstrip', 'Flur Spot']);
+        const sensors = t.$$('.sensor .sub').map((n) => n.textContent);
+        // The temperature and power sensors belong to the room only through their devices.
+        assert.ok(sensors.includes('Temperatur'), 'sensor through its device');
+        assert.ok(sensors.includes('Steckdose TV Leistung'), 'sensor through its device');
+        assert.equal(t.$$('.scene').length, 6);
+        assert.equal(t.$$('.row').length, 4);
+        t.done();
+      }
+    },
+    {
+      name: 'leaves out hidden, diagnostic and light group entities, and excluded ones',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const text = t.sr.textContent;
+        assert.ok(!text.includes('Bewegungsmelder Batterie'), 'diagnostic entity');
+        assert.ok(!text.includes('Alter Sensor'), 'hidden entity');
+        assert.ok(!t.$('[data-id="light.wohnzimmer_gruppe"]'), 'light group');
+        assert.ok(!text.includes('Energie gesamt'), 'entity in exclude_entities');
+        t.done();
+      }
+    },
+    {
+      name: 'shows a light group when it is included on purpose',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w, { include_entities: ['light.wohnzimmer_gruppe'] });
+        assert.ok(t.tile('light.wohnzimmer_gruppe'));
+        t.done();
+      }
+    },
+    {
+      name: 'takes the room from devices when Home Assistant has no area registry',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w, {}, { dataset: 'ha-demo' });
+        assert.equal(t.$('h1').textContent, 'Kitchen');
+        assert.ok(t.tile('light.kitchen_ceiling'), 'light of the room');
+        assert.ok(t.tile('light.porch'), 'included light');
+        t.done();
+      }
+    },
+    {
+      name: 'gives each light the controls it supports',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        // on/off only: the switch bar is its only switch
+        const onoff = t.tile('light.regal_spots');
+        assert.ok(onoff.querySelector('.onbar'), 'switch bar');
+        assert.ok(!onoff.querySelector('.pwr'), 'no round power button');
+        assert.ok(!onoff.querySelector('.slider'), 'no slider');
+        assert.ok(!onoff.querySelector('[data-action="expand"]'), 'does not expand');
+        // dimmable: slider, no expanding
+        const dim = t.tile('light.leselampe');
+        assert.ok(dim.querySelector('.slider') && dim.querySelector('.pwr'));
+        assert.ok(!dim.querySelector('[data-action="expand"]'));
+        // color temperature: whites within the light's own range, no colors
+        t.$('[data-action="expand"][data-id="light.wohnzimmer_decke"]').click();
+        await tick(w);
+        const ct = t.tile('light.wohnzimmer_decke');
+        const kelvins = Array.from(ct.querySelectorAll('[data-action="ct"]')).map((b) => Number(b.dataset.k));
+        assert.deepEqual(kelvins, [2700, 3500, 4500, 5500, 6500]);
+        assert.ok(!ct.querySelector('[data-action="hs"]'), 'no colors');
+        assert.match(ct.querySelector('.plabel').textContent, /2200–6500 K/);
+        // color: whites and colors
+        t.$('[data-action="expand"][data-id="light.stehlampe"]').click();
+        await tick(w);
+        const color = t.tile('light.stehlampe');
+        assert.equal(color.querySelectorAll('[data-action="ct"]').length, 6);
+        assert.equal(color.querySelectorAll('[data-action="hs"]').length, 8);
+        assert.ok(!t.tile('light.wohnzimmer_decke').classList.contains('wide'), 'only one light expanded at a time');
+        t.done();
+      }
+    },
+    {
+      name: 'shows names without the room name, and custom names over them',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w, { names: { 'light.leselampe': 'Schreibtisch', 'binary_sensor.fenster_wohnzimmer': '  ' } });
+        const names = t.$$('.nm1').map((n) => n.textContent);
+        assert.ok(names.includes('Deckenlampe'), '"Wohnzimmer Deckenlampe" without the room');
+        assert.ok(names.includes('Schreibtisch'), 'custom name');
+        assert.ok(t.$$('.sensor .sub').some((n) => n.textContent === 'Fenster'), 'an empty custom name falls back, room name at the end removed');
+        t.done();
+      }
+    },
+    {
+      name: 'switches lights, sets brightness, color and color temperature',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        t.$('.onbar[data-id="light.regal_spots"]').click();
+        assert.deepEqual(t.calls.pop(), { domain: 'light', service: 'toggle', data: { entity_id: 'light.regal_spots' } });
+        t.$('.pwr[data-id="light.leselampe"]').click();
+        assert.deepEqual(t.calls.pop(), { domain: 'light', service: 'toggle', data: { entity_id: 'light.leselampe' } });
+
+        const slider = t.$('[data-slider="light.stehlampe"]');
+        fixRect(slider);
+        pointer(w, slider, 'pointerdown', 50);
+        pointer(w, slider, 'pointermove', 120);
+        pointer(w, slider, 'pointerup', 120);
+        assert.deepEqual(t.calls.pop(), { domain: 'light', service: 'turn_on', data: { entity_id: 'light.stehlampe', brightness_pct: 60 } });
+
+        t.$('[data-action="expand"][data-id="light.stehlampe"]').click();
+        await tick(w);
+        t.tile('light.stehlampe').querySelector('[data-action="hs"][data-h="215"]').click();
+        assert.deepEqual(t.calls.pop(), { domain: 'light', service: 'turn_on', data: { entity_id: 'light.stehlampe', hs_color: [215, 65] } });
+        t.tile('light.stehlampe').querySelector('[data-action="ct"][data-k="2700"]').click();
+        assert.deepEqual(t.calls.pop(), { domain: 'light', service: 'turn_on', data: { entity_id: 'light.stehlampe', color_temp_kelvin: 2700 } });
+        t.done();
+      }
+    },
+    {
+      name: 'steps a slider with the keyboard',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const slider = t.$('[data-slider="light.hue_go"]');
+        const before = Number(slider.getAttribute('aria-valuenow'));
+        slider.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }));
+        assert.equal(Number(slider.getAttribute('aria-valuenow')), before + 5);
+        await tick(w, 400);
+        assert.deepEqual(t.calls.pop(), { domain: 'light', service: 'turn_on', data: { entity_id: 'light.hue_go', brightness_pct: before + 5 } });
+        t.done();
+      }
+    },
+    {
+      name: 'controls the whole room, scenes, switches and covers',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        t.$('[data-action="room"]').click();
+        const room = t.calls.pop();
+        assert.equal(room.service, 'turn_off', 'lights are on, so the room switch turns them off');
+        assert.equal(room.data.entity_id.length, 7);
+        t.$('[data-action="scene"][data-id="scene.wohnzimmer_lesen"]').click();
+        assert.deepEqual(t.calls.pop(), { domain: 'scene', service: 'turn_on', data: { entity_id: 'scene.wohnzimmer_lesen' } });
+        t.$('[data-action="toggle"][data-id="fan.ventilator"]').click();
+        assert.deepEqual(t.calls.pop(), { domain: 'homeassistant', service: 'toggle', data: { entity_id: 'fan.ventilator' } });
+        t.$('[data-action="cover"][data-svc="close_cover"]').click();
+        assert.deepEqual(t.calls.pop(), { domain: 'cover', service: 'close_cover', data: { entity_id: 'cover.wohnzimmer_rollladen' } });
+        t.done();
+      }
+    },
+    {
+      name: 'locks the controls of an unavailable light',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        pushState(w, t, 'light.regal_spots', { state: 'unavailable' });
+        await tick(w);
+        const bar = t.$('.onbar[data-id="light.regal_spots"]');
+        assert.equal(bar.disabled, true);
+        bar.click();
+        assert.equal(t.calls.length, 0);
+        t.done();
+      }
+    },
+    {
+      name: 'changes nothing in the DOM when a sensor repeats its value',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const haCard = t.$('ha-card');
+        const records = [];
+        const mo = new w.MutationObserver((r) => records.push(...r));
+        mo.observe(t.sr, { subtree: true, childList: true, attributes: true, characterData: true });
+        pushState(w, t, 'sensor.steckdose_tv_leistung', { attributes: { tick: 1 } });
+        await tick(w);
+        mo.disconnect();
+        assert.equal(records.length, 0);
+        assert.equal(t.$('ha-card'), haCard, 'ha-card is kept');
+        t.done();
+      }
+    },
+    {
+      name: 'changes only the value when a sensor reports a new one',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const tiles = t.$$('.tile');
+        const records = [];
+        const mo = new w.MutationObserver((r) => records.push(...r));
+        mo.observe(t.sr, { subtree: true, childList: true, attributes: true, characterData: true });
+        pushState(w, t, 'sensor.steckdose_tv_leistung', { state: '91' });
+        await tick(w);
+        mo.disconnect();
+        assert.equal(records.length, 1);
+        assert.equal(records[0].type, 'characterData');
+        assert.equal(records[0].target.nodeValue, '91 W');
+        assert.ok(t.$$('.tile').every((tile, i) => tile === tiles[i]), 'tiles keep their identity');
+        t.done();
+      }
+    },
+    {
+      name: 'is drawn at 85 % by default and scales without CSS zoom',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const haCard = t.$('ha-card');
+        assert.equal(haCard.style.getPropertyValue('--hrc-s'), '0.85');
+        assert.equal(haCard.style.getPropertyValue('--hrc-fs'), '1');
+        assert.equal(haCard.style.zoom || '', '');
+        t.card.setConfig(Object.assign({}, t.mock.config, { scale: 100, font_scale: 120 }));
+        await tick(w);
+        assert.equal(haCard.style.getPropertyValue('--hrc-s'), '1');
+        assert.equal(haCard.style.getPropertyValue('--hrc-fs'), '1.2');
+        t.card.setConfig(Object.assign({}, t.mock.config, { scale: 500 }));
+        await tick(w);
+        assert.equal(haCard.style.getPropertyValue('--hrc-s'), '1.4', 'out of range is pulled back');
+        assert.equal(t.$('ha-card'), haCard, 'ha-card is kept');
+        t.done();
+      }
+    },
+    {
+      name: 'accepts only plain colors from scene_colors',
+      run: async ({ window: w, assert }) => {
+        w.__hrcInjected = 0;
+        const t = await mount(w, {
+          scene_colors: {
+            'scene.wohnzimmer_lesen': ['red', 'url(https://example.invalid/x.png)', '#12345g', 'rgb(1, 2, 3)', 'var(--red-color)'],
+            'scene.wohnzimmer_entspannen': '"><img src=x onerror="window.__hrcInjected=1">',
+            'scene.wohnzimmer_nachtlicht': '#ff00aa'
+          }
+        });
+        const dot = (id) => t.$(`[data-id="${id}"] .dot`).getAttribute('style');
+        assert.equal(dot('scene.wohnzimmer_lesen'), 'background:linear-gradient(135deg, red, rgb(1, 2, 3), var(--red-color))');
+        assert.equal(dot('scene.wohnzimmer_nachtlicht'), 'background:#ff00aa');
+        assert.ok(!/img|onerror/.test(dot('scene.wohnzimmer_entspannen')), 'injection dropped');
+        assert.equal(t.$$('img').length, 0);
+        await tick(w, 50);
+        assert.equal(w.__hrcInjected, 0);
+        t.done();
+      }
+    },
+    {
+      name: 'turns what an integration reports into numbers before using it',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        pushState(w, t, 'light.hue_go', { attributes: { rgb_color: ['255"><b>x</b>', 0, 0], min_color_temp_kelvin: '<i>1</i>' } });
+        await tick(w);
+        const style = t.tile('light.hue_go').getAttribute('style');
+        assert.match(style, /#[0-9a-f]{6};color:#(141414|ffffff)$/);
+        assert.equal(t.$$('b, i').length, 0);
+        t.done();
+      }
+    },
+    {
+      name: 'keeps text on lit tiles readable (contrast at least 4.5:1)',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const colors = [{}, { color_temp_kelvin: 2000 }, { color_temp_kelvin: 6500 }, { rgb_color: [255, 0, 0] },
+          { rgb_color: [0, 0, 255] }, { rgb_color: [128, 0, 255] }, { rgb_color: [0, 255, 0] }, { hs_color: [45, 80] }];
+        for (const attributes of colors) {
+          pushState(w, t, 'light.regal_spots', { state: 'on', attributes });
+          await tick(w);
+          const style = t.tile('light.regal_spots').getAttribute('style');
+          const [, bg, fg] = style.match(/(#[0-9a-f]{6});color:(#[0-9a-f]{6})$/);
+          const ratio = contrast(bg, fg);
+          assert.ok(ratio >= 4.5, `contrast ${ratio.toFixed(2)} for ${JSON.stringify(attributes)}`);
+        }
+        t.done();
+      }
+    },
+    {
+      name: 'editor: unticking an entity excludes it, ticking includes it again',
+      run: async ({ window: w, assert }) => {
+        const mock = w.createMockHass({ dataset: 'sample' });
+        const editor = w.document.createElement('hue-room-card-editor');
+        w.document.body.appendChild(editor);
+        let last = null;
+        editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
+        editor.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer' });
+        editor.hass = mock.hass();
+        await tick(w);
+        const box = () => editor.shadowRoot.querySelector('input[data-k="entity"][data-id="light.hue_go"]');
+        box().click();
+        assert.deepEqual(last.exclude_entities, ['light.hue_go']);
+        box().click();
+        assert.equal(last.exclude_entities, undefined, 'empty list is removed');
+        editor.remove();
+      }
+    },
+    {
+      name: 'editor: renames an entity with the pencil',
+      run: async ({ window: w, assert }) => {
+        const mock = w.createMockHass({ dataset: 'sample' });
+        const editor = w.document.createElement('hue-room-card-editor');
+        w.document.body.appendChild(editor);
+        let last = null;
+        editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
+        editor.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer' });
+        editor.hass = mock.hass();
+        await tick(w);
+        editor.shadowRoot.querySelector('[data-act="rename-toggle"][data-id="light.leselampe"]').click();
+        const input = editor.shadowRoot.querySelector('input[data-k="rename"][data-id="light.leselampe"]');
+        assert.ok(input, 'name field opens in the list');
+        assert.equal(input.placeholder, 'Leselampe');
+        input.value = 'Schreibtisch';
+        input.dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.deepEqual(last.names, { 'light.leselampe': 'Schreibtisch' });
+        const again = editor.shadowRoot.querySelector('input[data-k="rename"][data-id="light.leselampe"]');
+        again.value = '';
+        again.dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.equal(last.names, undefined, 'an empty name removes the entry');
+        editor.remove();
+      }
+    },
+    {
+      name: 'editor: size slider starts at 85 % and keeps the default out of the YAML',
+      run: async ({ window: w, assert }) => {
+        const mock = w.createMockHass({ dataset: 'sample' });
+        const editor = w.document.createElement('hue-room-card-editor');
+        w.document.body.appendChild(editor);
+        let last = null;
+        editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
+        editor.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer' });
+        editor.hass = mock.hass();
+        await tick(w);
+        const range = () => editor.shadowRoot.querySelector('input[data-k="scale"]');
+        assert.equal(range().value, '85');
+        range().value = '100';
+        range().dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.equal(last.scale, 100);
+        range().value = '85';
+        range().dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.equal(last.scale, undefined);
+        editor.remove();
+      }
+    }
+  ];
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = cases;
+  else root.HRC_TEST_CASES = cases;
+})(typeof window !== 'undefined' ? window : this);
