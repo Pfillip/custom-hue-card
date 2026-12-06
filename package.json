@@ -1,6 +1,6 @@
 {
   "name": "hue-room-card",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Hue-style room card for Home Assistant: lights, scenes, switches and sensors of an area, every control inline, no popups.",
   "private": true,
   "license": "MIT",

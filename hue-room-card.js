@@ -8,7 +8,7 @@
   'use strict';
 
   // Set from the release tag by .github/workflows/release.yml.
-  const VERSION = '0.1.0';
+  const VERSION = '0.2.0';
   const CARD_TAG = 'hue-room-card';
   const EDITOR_TAG = 'hue-room-card-editor';
   const SLIDER_TAG = 'hue-room-slider-card';

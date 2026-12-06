@@ -1,6 +1,8 @@
 # Changelog
 
-## Unveröffentlicht
+## v0.2.0
+
+Enthält alles aus den Vorab-Versionen von v0.2.0 und die Rückmeldungen aus den Tests darin.
 
 ### Neu
 - **Raum-Slider-Karte** (`custom:hue-room-slider-card`): eine zweite, kompakte Karte im selben Paket, nur mit dem Raum, in den Farben der eingeschalteten Lampen. Oben ein großes Icon, der Raumname groß und fett, „4 von 6 Lichtern an · 61 %“ und der Raumschalter, darunter der Helligkeits-Slider über die ganze Breite. Etwa 88 px hoch, so groß wie die Hue-like-Karte; Name, Status und Icon sind auch bei `scale: 80` noch etwa so groß wie dort (17,6 / 11,6 / 27 px).
