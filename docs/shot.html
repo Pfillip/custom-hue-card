@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Hue Room Card – Bilder für das README</title>
 <!-- Renders one image per ?view=: card-dark, card-light, editor, social. See make-images.ps1. -->
-<link rel="stylesheet" href="../demo/theme.css">
+<link rel="stylesheet" href="../dev/theme.css">
 <style>
   html, body { overflow: hidden; }
   .shot { padding: 28px; width: 460px; }
@@ -33,7 +33,7 @@
 <body>
 <div id="stage"></div>
 <script src="../hue-room-card.js"></script>
-<script src="../demo/mock-hass.js"></script>
+<script src="../dev/mock-hass.js"></script>
 <script>
 (() => {
   const view = new URLSearchParams(location.search).get('view') || 'card-dark';

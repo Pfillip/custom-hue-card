@@ -3,78 +3,151 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hue Room Card – Testseite</title>
-<link rel="stylesheet" href="./theme.css">
+<title>Hue Room Card – Live-Demo</title>
+<meta name="description" content="Live-Demo der Hue Room Card für Home Assistant im echten Dashboard-Frontend, mit simulierten Lampen, Szenen, Schaltern und Sensoren.">
+<meta property="og:title" content="Hue Room Card – Live-Demo">
+<meta property="og:description" content="Lampen, Szenen, Schalter und Sensoren eines Raums. Alles auf einen Blick, ohne Popups.">
+<meta property="og:image" content="https://pfillip.github.io/custom-hue-card/social.png">
 <style>
-  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 24px}
-  .bar button{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--divider-color);background:var(--card-background-color);color:inherit;font:inherit;cursor:pointer}
-  .bar a{color:inherit}
-  .wrap{display:flex;flex-wrap:wrap;gap:32px;padding:8px 24px 48px;align-items:flex-start}
-  .col{width:min(480px,100%)}
-  .ed{width:min(520px,100%);background:var(--card-background-color);border-radius:16px;padding:20px;box-sizing:border-box}
-  pre{white-space:pre-wrap;font-size:12px;background:rgba(127,127,127,.12);padding:12px;border-radius:8px}
-  #log{font-size:12px;color:var(--secondary-text-color);font-family:ui-monospace,monospace;max-height:160px;overflow:auto}
+  :root {
+    --page: #111111; --panel: #1c1c1c; --chip: #2a2a2a; --accent: #ffb347;
+    --primary-text-color: #e1e1e1; --secondary-text-color: #a8a8ae; --divider-color: rgba(255, 255, 255, .12);
+    color-scheme: dark;
+  }
+  :root.light {
+    --page: #eef0f2; --panel: #ffffff; --chip: #e3e6ea;
+    --primary-text-color: #212121; --secondary-text-color: #5c5f64; --divider-color: rgba(0, 0, 0, .12);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--primary-text-color); font: 15px/1.5 Roboto, "Segoe UI", system-ui, sans-serif; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 32px 16px 56px; display: grid; gap: 24px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+  h1 { margin: 0; font-size: 28px; font-weight: 500; }
+  header p { margin: 4px 0 0; color: var(--secondary-text-color); max-width: 62ch; }
+  .links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .links a { color: var(--primary-text-color); text-decoration: none; padding: 8px 14px; border-radius: 18px; background: var(--chip); font-size: 14px; }
+  .links a.primary { background: var(--accent); color: #141414; font-weight: 500; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--divider-color); }
+  .group { display: grid; gap: 4px; }
+  .group > span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary-text-color); }
+  .seg { display: inline-flex; background: var(--chip); border-radius: 18px; padding: 3px; gap: 2px; }
+  .seg button { font: inherit; font-size: 13.5px; border: 0; background: transparent; color: var(--secondary-text-color); padding: 6px 14px; border-radius: 15px; cursor: pointer; min-height: 32px; }
+  .seg button[aria-pressed="true"] { background: var(--panel); color: var(--primary-text-color); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+  .main { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+  .side { display: grid; gap: 16px; }
+  .note { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--divider-color); color: var(--secondary-text-color); font-size: 14px; }
+  .note strong { color: var(--primary-text-color); }
+  details { background: var(--panel); border: 1px solid var(--divider-color); border-radius: 12px; }
+  summary { cursor: pointer; padding: 12px 16px; font-weight: 500; }
+  pre { margin: 0; padding: 0 16px 16px; overflow-x: auto; font: 12.5px/1.55 ui-monospace, Consolas, monospace; color: var(--secondary-text-color); }
+  footer { font-size: 13px; color: var(--secondary-text-color); }
+  footer a { color: inherit; }
+  .error { padding: 16px; border-radius: 12px; background: rgba(255, 166, 0, .15); }
+  ha-embed-provider { display: contents; }
+  ha-embed-card { display: block; }
 </style>
 </head>
 <body>
-<div class="bar">
-  <strong>Testseite mit Beispieldaten</strong>
-  <button id="theme">Hell / Dunkel</button>
-  <button id="lang">Deutsch / English</button>
-  <button id="narrow">Schmal / Breit</button>
-  <a href="?">Beispiel-Wohnzimmer</a>
-  <a href="?data=ha-demo">Daten aus der HA-Demo</a>
-</div>
 <div class="wrap">
-  <div class="col" id="cardcol"><hue-room-card id="card"></hue-room-card></div>
-  <div class="ed">
-    <hue-room-card-editor id="editor"></hue-room-card-editor>
-    <h3>Konfiguration</h3>
-    <pre id="yaml"></pre>
-    <h3>Dienst-Aufrufe</h3>
-    <div id="log"></div>
-  </div>
-</div>
-<script src="../hue-room-card.js"></script>
-<script src="./ha-demo-data.js"></script>
-<script src="./mock-hass.js"></script>
-<script>
-(() => {
-  const card = document.getElementById('card');
-  const editor = document.getElementById('editor');
-  const yaml = document.getElementById('yaml');
-  const log = document.getElementById('log');
-  const push = (h) => { card.hass = h; editor.hass = h; };
-  const mock = createMockHass({
-    dataset: new URLSearchParams(location.search).get('data') === 'ha-demo' ? 'ha-demo' : 'sample',
-    onChange: push,
-    onCall: (domain, service, data) => {
-      const row = document.createElement('div');
-      row.textContent = `${domain}.${service} ${JSON.stringify(data)}`;
-      log.prepend(row);
-    }
-  });
-  let config = mock.config;
-  const showYaml = () => { yaml.textContent = JSON.stringify(config, null, 2); };
+  <header>
+    <div>
+      <h1>Hue Room Card</h1>
+      <p>Live-Demo im echten Dashboard-Frontend von Home Assistant, mit simulierten Lampen, Szenen, Schaltern und Sensoren. Alles lässt sich direkt in der Karte bedienen.</p>
+    </div>
+    <nav class="links" aria-label="Links">
+      <a class="primary" href="https://github.com/Pfillip/custom-hue-card#installation">Über HACS installieren</a>
+      <a href="https://github.com/Pfillip/custom-hue-card">GitHub</a>
+    </nav>
+  </header>
 
-  card.setConfig(config);
-  editor.setConfig(config);
-  push(mock.hass());
-  showYaml();
-  editor.addEventListener('config-changed', (ev) => {
-    config = Object.assign({ type: 'custom:hue-room-card' }, ev.detail.config);
-    card.setConfig(config);
-    editor.setConfig(config);
-    showYaml();
+  <section class="controls" aria-label="Einstellungen der Demo">
+    <div class="group"><span>Design</span>
+      <div class="seg" id="theme" role="group" aria-label="Design">
+        <button type="button" data-t="dark" aria-pressed="true">Dunkel</button>
+        <button type="button" data-t="light" aria-pressed="false">Hell</button>
+      </div>
+    </div>
+    <div class="group"><span>Sprache</span>
+      <div class="seg" id="lang" role="group" aria-label="Sprache der Karte">
+        <button type="button" data-l="de" aria-pressed="true">Deutsch</button>
+        <button type="button" data-l="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="main">
+    <div id="card-slot"></div>
+    <div class="side">
+      <p class="note"><strong>Zum Ausprobieren:</strong> Tippe auf eine farbige Lampe, um Weißtöne und Farben aufzuklappen. Wische über einen Slider für die Helligkeit. Die Regal-Spots können nur Ein/Aus, die Leselampe nur dimmen.</p>
+      <p class="note"><strong>Raum automatisch:</strong> Die Karte bekommt nur <code>area: wohnzimmer</code> und findet Lampen, Szenen, Schalter und Sensoren selbst. Der Batteriestand des Bewegungsmelders (Diagnose), ein versteckter Sensor und die Hue-Gruppe werden weggelassen.</p>
+      <details open>
+        <summary>Konfiguration</summary>
+        <pre id="yaml"></pre>
+      </details>
+    </div>
+  </div>
+
+  <footer>Simulierte Werte. Die Demo nutzt das offizielle Live-Demo-Embed von <a href="https://demo.home-assistant.io">demo.home-assistant.io</a>. MIT-Lizenz.</footer>
+</div>
+
+<script type="module">
+  // On GitHub Pages the files sit next to this page; in the repository they are in the root and dev/.
+  const load = async (pagesPath, repoPath) => { try { await import(pagesPath); } catch { await import(repoPath); } };
+  await load('./mock-hass.js', '../dev/mock-hass.js');
+  const mock = createMockHass({ dataset: 'sample', lang: 'de' });
+  const sample = mock.hass();
+  const config = mock.config;
+
+  // The provider and the card read their script tags when they are set up, so build them before the embed loads.
+  const jsonTag = (data) => { const t = document.createElement('script'); t.type = 'application/json'; t.textContent = JSON.stringify(data); return t; };
+  const provider = document.createElement('ha-embed-provider');
+  provider.setAttribute('color-scheme', 'dark');
+  provider.append(jsonTag(Object.values(sample.states)));
+  const slot = document.getElementById('card-slot');
+  slot.before(provider);
+  const card = document.createElement('ha-embed-card');
+  card.append(jsonTag(config));
+  slot.append(card);
+
+  try {
+    await import('https://demo.home-assistant.io/embed.js');
+    await load('./hue-room-card.js', '../hue-room-card.js');
+  } catch (err) {
+    slot.insertAdjacentHTML('afterbegin', '<p class="error">Die Live-Demo konnte nicht geladen werden. Sie braucht eine Verbindung zu <code>demo.home-assistant.io</code>.</p>');
+    throw err;
+  }
+  await customElements.whenDefined('ha-embed-provider');
+  await provider.updateComplete;
+
+  // Rooms, devices and the entity registry, so the card finds the living room on its own.
+  const h = provider.hass;
+  const registry = {};
+  for (const [id, entry] of Object.entries(sample.entities)) registry[id] = { ...(h.entities[id] || {}), ...entry };
+  h.updateHass({ areas: sample.areas, devices: sample.devices, entities: registry });
+
+  const yaml = (o) => Object.entries(o).map(([k, v]) => Array.isArray(v)
+    ? `${k}:\n${v.map((x) => `  - ${x}`).join('\n')}` : `${k}: ${v}`).join('\n');
+  document.getElementById('yaml').textContent = yaml(config);
+
+  const press = (group, key, value) => document.querySelectorAll(`#${group} button`)
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
+  document.getElementById('theme').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const dark = b.dataset.t === 'dark';
+    document.documentElement.classList.toggle('light', !dark);
+    provider.setAttribute('color-scheme', dark ? 'dark' : 'light');
+    press('theme', 't', b.dataset.t);
   });
-  let lang = 'de';
-  document.getElementById('theme').onclick = () => document.body.classList.toggle('light');
-  document.getElementById('lang').onclick = () => { lang = lang === 'de' ? 'en' : 'de'; mock.setLang(lang); };
-  document.getElementById('narrow').onclick = () => {
-    const c = document.getElementById('cardcol');
-    c.style.width = c.style.width === '300px' ? '' : '300px';
-  };
-})();
+  document.getElementById('lang').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const lang = b.dataset.l;
+    const hass = provider.hass;
+    hass.updateHass({ language: lang, selectedLanguage: lang, locale: { ...hass.locale, language: lang } });
+    press('lang', 'l', lang);
+  });
 </script>
 </body>
 </html>

@@ -160,8 +160,21 @@
     };
     return [f(5), f(3), f(1)];
   }
-  const mixWhite = (rgb, w) => rgb.map((c) => Math.round(c + (255 - c) * w));
-  const hex = (rgb) => '#' + rgb.map((c) => c.toString(16).padStart(2, '0')).join('');
+  // Channel values always end up as numbers 0–255, whatever an integration reports.
+  const channel = (c) => Math.round(clamp(Number(c) || 0, 0, 255));
+  const mixWhite = (rgb, w) => rgb.map((c) => channel(channel(c) + (255 - channel(c)) * w));
+  const hex = (rgb) => '#' + rgb.slice(0, 3).map((c) => channel(c).toString(16).padStart(2, '0')).join('');
+
+  // Colors from the configuration go into inline styles, so only plain color values pass:
+  // #rgb, #rgba, #rrggbb, #rrggbbaa, a CSS color name, rgb()/rgba()/hsl()/hsla() with numbers,
+  // or a theme variable like var(--red-color). Anything else is dropped.
+  const COLOR_RE = new RegExp([
+    '^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$',
+    '^[a-z]{3,20}$',
+    '^(?:rgb|rgba|hsl|hsla)\\(\\s*[-+0-9.%\\s,/deg]+\\)$',
+    '^var\\(--[a-z0-9-]{1,60}\\)$'
+  ].join('|'), 'i');
+  const safeColor = (v) => (typeof v === 'string' && COLOR_RE.test(v.trim()) ? v.trim() : null);
   function luminance(rgb) {
     const a = rgb.map((c) => {
       const v = c / 255;
@@ -324,16 +337,17 @@
     return {
       color, ct, dim,
       kind: color ? 'color' : ct ? 'ct' : dim ? 'dim' : 'onoff',
-      kMin: a.min_color_temp_kelvin || 2000,
-      kMax: a.max_color_temp_kelvin || 6500
+      kMin: Math.round(clamp(Number(a.min_color_temp_kelvin) || 2000, 1000, 40000)),
+      kMax: Math.round(clamp(Number(a.max_color_temp_kelvin) || 6500, 1000, 40000))
     };
   }
 
   function lightRgb(st) {
     const a = st.attributes;
-    if (Array.isArray(a.rgb_color)) return a.rgb_color;
-    if (a.color_temp_kelvin) return kelvinToRgb(a.color_temp_kelvin);
-    if (Array.isArray(a.hs_color)) return hsToRgb(a.hs_color[0], a.hs_color[1]);
+    if (Array.isArray(a.rgb_color) && a.rgb_color.length >= 3) return a.rgb_color.slice(0, 3).map(channel);
+    const k = Number(a.color_temp_kelvin);
+    if (k > 0) return kelvinToRgb(clamp(k, 1000, 40000));
+    if (Array.isArray(a.hs_color)) return hsToRgb(clamp(Number(a.hs_color[0]) || 0, 0, 360), clamp(Number(a.hs_color[1]) || 0, 0, 100));
     return [255, 214, 160];
   }
 
@@ -362,8 +376,9 @@
     ['#ffd29a', '#ffb35c'], ['#6fe0a0', '#8fa6ff'], ['#ff8a5c', '#ffd25c']
   ];
   function sceneColors(config, id, name) {
-    const custom = config.scene_colors && config.scene_colors[id];
-    if (Array.isArray(custom) && custom.length) return custom;
+    const raw = config.scene_colors && config.scene_colors[id];
+    const custom = (Array.isArray(raw) ? raw : [raw]).map(safeColor).filter(Boolean);
+    if (custom.length) return custom;
     for (const [re, cols] of SCENE_PRESETS) if (re.test(name) || re.test(id)) return cols;
     let h = 0;
     for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

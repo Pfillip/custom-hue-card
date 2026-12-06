@@ -1,41 +1,70 @@
+<div align="center">
+
 # Hue Room Card
 
-[![HACS](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+**Lampen, Szenen, Schalter und Sensoren eines Raums auf einer Home-Assistant-Karte im Stil der Hue-App. Alles auf einen Blick, jede Bedienung direkt in der Karte, ohne Popups.**
+
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![Release](https://img.shields.io/github/v/release/Pfillip/custom-hue-card?include_prereleases)](https://github.com/Pfillip/custom-hue-card/releases)
 [![Validate](https://github.com/Pfillip/custom-hue-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Pfillip/custom-hue-card/actions/workflows/validate.yml)
-[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+[![Lizenz: MIT](https://img.shields.io/github/license/Pfillip/custom-hue-card)](LICENSE)
 
-Eine Raumkarte für Home Assistant im Stil der Hue-App. Lampen, Szenen, Schalter, Rollläden und Sensoren eines Raums auf einer Karte, und jede Bedienung passiert direkt in der Karte, ohne Popups.
+[**▶ Live-Demo**](https://pfillip.github.io/custom-hue-card/) · [Installation](#installation) · [Schnellstart](#schnellstart) · [Optionen](#optionen) · [Changelog](CHANGELOG.md)
 
-<p align="center">
-  <img src="docs/images/card-dark.png" alt="Die Karte im dunklen Design: Kopfzeile im Farbverlauf der eingeschalteten Lampen, Szenen als Farbkreise, Lampen-Kacheln mit Helligkeits-Slidern, die aufgeklappte Stehlampe mit Weißtönen und Farben, darunter Schalter, Rollladen und Sensoren" width="380">
-  &nbsp;
-  <img src="docs/images/card-light.png" alt="Dieselbe Karte im hellen Design" width="380">
-</p>
+</div>
 
-- **Raum wählen, fertig:** Die Karte holt sich alle Entitäten, die dem Raum zugeordnet sind, direkt oder über ihr Gerät. Neue Geräte erscheinen von selbst.
-- **Ausschließen und einbinden:** Einzelne Entitäten abwählen oder Entitäten aus anderen Räumen dazunehmen.
-- **Kacheln nach Fähigkeit:** Jede Lampe zeigt nur, was sie kann: Ein/Aus, Helligkeit, Weißtöne im eigenen Kelvin-Bereich oder Farben.
-- **Inline statt Popup:** Ein Tipp auf eine Lampe klappt Weißtöne und Farben in der Karte auf.
-- **Visueller Editor:** Alles lässt sich im Dashboard einstellen, YAML ist optional.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/card-dark.png" alt="Die Karte im dunklen Design: Kopfzeile im Farbverlauf der eingeschalteten Lampen, Szenen als Farbkreise, Lampen-Kacheln mit Helligkeits-Slidern, die aufgeklappte Stehlampe mit Weißtönen und Farben, darunter Schalter, Rollladen und Sensoren">
+      <p align="center"><b>Dunkles Design</b><br><sub>die Stehlampe ist aufgeklappt</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/card-light.png" alt="Dieselbe Karte im hellen Design">
+      <p align="center"><b>Helles Design</b><br><sub>die Farben folgen deinem Home-Assistant-Theme</sub></p>
+    </td>
+  </tr>
+</table>
 
+<sub>Alle Bilder zeigen simulierte Geräte. Probier die Karte selbst in der <a href="https://pfillip.github.io/custom-hue-card/">Live-Demo</a> aus.</sub>
+
+## Funktionen
+
+- 🏠 **Raum wählen, fertig** – die Karte holt sich alle Entitäten, die dem Raum zugeordnet sind, direkt oder über ihr Gerät. Neue Geräte erscheinen von selbst.
+- ✂️ **Ausschließen und einbinden** – einzelne Entitäten abwählen oder Entitäten aus anderen Räumen dazunehmen.
+- 💡 **Kacheln nach Fähigkeit** – jede Lampe zeigt nur, was sie kann: Ein/Aus, Helligkeit, Weißtöne im eigenen Kelvin-Bereich oder Farben.
+- 👆 **Inline statt Popup** – ein Tipp auf eine Lampe klappt Weißtöne und Farben in der Karte auf. Helligkeit per Wischen, Szenen mit einem Tipp.
+- 🌈 **Hue-Look** – die Kopfzeile übernimmt die Farben der eingeschalteten Lampen, Szenen erscheinen als Farbkreise.
+- 🎛️ **Visueller Editor** – alles lässt sich im Dashboard einstellen, YAML ist optional. Deutsch und Englisch.
+
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### Über HACS
+### Marketplace / HACS (empfohlen)
 
-1. HACS öffnen, oben rechts **⋮ › Benutzerdefinierte Repositories**.
-2. `https://github.com/Pfillip/custom-hue-card` eintragen, Typ **Dashboard**.
-3. **Hue Room Card** installieren und die Seite neu laden.
+[![Öffne deine Home-Assistant-Instanz und dieses Repository im Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Pfillip&repository=custom-hue-card&category=plugin)
+[![Öffne deine Home-Assistant-Instanz und dieses Repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Pfillip&repository=custom-hue-card&category=plugin)
 
-### Von Hand
+Der erste Button öffnet den Marketplace (ab Home Assistant 2026.11), der zweite HACS. Ist die Karte dort noch nicht gelistet, bieten beide an, sie als benutzerdefiniertes Repository hinzuzufügen.
 
-1. `hue-room-card.js` aus dem [neuesten Release](https://github.com/Pfillip/custom-hue-card/releases) herunterladen und in den Ordner `config/www/` kopieren.
-2. **Einstellungen › Dashboards › ⋮ › Ressourcen › Ressource hinzufügen**:
-   URL `/local/hue-room-card.js`, Typ **JavaScript-Modul**.
-3. Die Seite neu laden.
+Oder von Hand: HACS › ⋮ › **Benutzerdefinierte Repositories** › `https://github.com/Pfillip/custom-hue-card` mit Typ **Dashboard** hinzufügen, dann **Hue Room Card** herunterladen und die Seite neu laden.
+
+Solange es nur Vorab-Versionen gibt, schalte bei der Karte in HACS **Beta-Versionen anzeigen** ein.
+
+<details>
+<summary>Manuelle Installation</summary>
+
+1. `hue-room-card.js` aus dem [neuesten Release](https://github.com/Pfillip/custom-hue-card/releases) herunterladen.
+2. In den Ordner `config/www/` kopieren.
+3. Als Dashboard-Ressource hinzufügen: **Einstellungen › Dashboards › ⋮ › Ressourcen**, URL `/local/hue-room-card.js`, Typ *JavaScript-Modul*.
+4. Die Seite neu laden.
+
+</details>
 
 Voraussetzung: Home Assistant 2024.1 oder neuer.
+<!-- ha-marketplace:exclude-end -->
 
-## Karte hinzufügen
+## Schnellstart
 
 Im Dashboard **Karte hinzufügen** wählen und im Bereich der Community-Karten **Hue Room Card** suchen. Wenn du eine Lampe auswählst, die einem Raum zugeordnet ist, schlägt Home Assistant die Karte für diesen Raum auch direkt vor.
 
@@ -47,7 +76,7 @@ area: wohnzimmer
 Alles Weitere stellst du im visuellen Editor ein: Raum wählen, einzelne Entitäten abwählen, Entitäten aus anderen Räumen dazunehmen, Bereiche ein- und ausblenden.
 
 <p align="center">
-  <img src="docs/images/editor.png" alt="Der visuelle Editor: Titel, Raum-Auswahl, Schalter für das automatische Laden und die Liste der gefundenen Entitäten mit Haken und Etiketten wie Weißtöne, Farbe, Dimmbar, Ein/Aus und Lichtgruppe" width="420">
+  <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/editor.png" alt="Der visuelle Editor: Titel, Raum-Auswahl, Schalter für das automatische Laden und die Liste der gefundenen Entitäten mit Haken und Etiketten wie Weißtöne, Farbe, Dimmbar, Ein/Aus und Lichtgruppe" width="420">
 </p>
 
 ## Optionen
@@ -66,7 +95,8 @@ Alles Weitere stellst du im visuellen Editor ein: Raum wählen, einzelne Entitä
 | `columns` | 1–4 | `2` | Lampen-Kacheln pro Zeile |
 | `scene_colors` | Zuordnung | – | Eigene Farben für Szenen-Kreise |
 
-Ein vollständiges Beispiel:
+<details>
+<summary>Ein vollständiges Beispiel</summary>
 
 ```yaml
 type: custom:hue-room-card
@@ -80,6 +110,10 @@ columns: 2
 scene_colors:
   scene.wohnzimmer_kino: ["#5c6bff", "#b06cff"]
 ```
+
+</details>
+
+Farben in `scene_colors` werden geprüft, bevor die Karte sie verwendet. Erlaubt sind Hex-Werte (`#rgb`, `#rrggbb`, auch mit Alpha), CSS-Farbnamen, `rgb()`/`hsl()` mit Zahlen und Theme-Variablen wie `var(--red-color)`. Alles andere wird ignoriert, der Kreis bekommt dann seine Standardfarben.
 
 ## Was die Karte anzeigt
 
@@ -128,25 +162,28 @@ hue-room-card-tile: "rgba(127,127,127,.14)"   # Hintergrund ausgeschalteter Kach
 - Die Karte meldet Home Assistant ihre Größe für die Abschnitts-Ansicht (`getGridOptions`) und die Masonry-Ansicht (`getCardSize`).
 - Bei „Bewegung reduzieren“ im System laufen keine Übergänge.
 
-## Testseite
-
-`demo/index.html` zeigt die Karte und den Editor mit Beispieldaten, ohne Home Assistant. Unter Windows startet `demo/serve.ps1` einen kleinen Webserver auf `http://localhost:8765`. Mit `?data=ha-demo` lädt die Seite Entitäten aus der offiziellen Home-Assistant-Demo.
-
-## Ein Release veröffentlichen
-
-1. Auf GitHub ein Release mit einem Tag wie `v0.2.0` oder `v0.2.0-beta.1` veröffentlichen.
-2. Der Workflow `Release` schreibt die Version aus dem Tag in `hue-room-card.js` und hängt die Datei an das Release an. HACS installiert genau diese Datei.
-
-Für ein Release, das vor dem Workflow entstanden ist: **Actions › Release › Run workflow** und den Tag eintragen.
-
-## Bilder
-
-Die Bilder in diesem README und das Vorschaubild des Repos erzeugt `docs/make-images.ps1` aus `docs/shot.html` (braucht Edge oder Chrome).
-
 ## Bekannte Grenzen
 
 - Welche Szene aktiv ist, weiß Home Assistant nicht. Die Karte markiert die zuletzt aktivierte Szene, solange Lichter an sind.
 - Die Farben der Szenen-Kreise werden aus dem Namen erraten (z. B. „Entspannen“, „Lesen“, „Nordlicht“). Mit `scene_colors` legst du sie selbst fest.
+
+## Fehlerbehebung
+
+- **Nach einem Update sieht die Karte noch aus wie vorher.** Die Seite mit leerem Cache neu laden oder die Home-Assistant-App neu starten.
+- **Eine Lampe oder ein Sensor fehlt.** Prüfe, ob die Entität oder ihr Gerät dem Raum zugeordnet ist (**Einstellungen › Bereiche**). Versteckte und Diagnose-Entitäten lässt die Karte absichtlich weg; mit `include_entities` holst du sie trotzdem dazu.
+- **Eine Lampe zeigt keine Farben.** Die Karte zeigt nur, was die Lampe in `supported_color_modes` meldet. Unter **Entwicklerwerkzeuge › Zustände** siehst du, was deine Lampe kann.
+
+<!-- ha-marketplace:exclude-start -->
+## Entwicklung
+
+Die Karte ist eine einzelne JavaScript-Datei ohne Abhängigkeiten und ohne Build-Schritt.
+
+- `demo/` – die [Live-Demo](https://pfillip.github.io/custom-hue-card/). Sie lässt die Karte im offiziellen Live-Demo-Embed von Home Assistant laufen und braucht Zugriff auf `demo.home-assistant.io`. Bei jedem Push auf `main` wird sie auf GitHub Pages veröffentlicht.
+- `dev/` – eine Testseite mit Karte und Editor, ohne Internet. Unter Windows startet `dev/serve.ps1` einen Webserver auf `http://localhost:8765`; mit `?data=ha-demo` lädt sie Entitäten aus der offiziellen Home-Assistant-Demo.
+- `docs/make-images.ps1` erzeugt die Bilder dieses README und das Vorschaubild des Repos aus `docs/shot.html` (braucht Edge oder Chrome).
+
+Releases baut GitHub Actions: Ein Release mit einem Tag wie `v0.2.0` oder `v0.2.0-beta.1` veröffentlichen, dann schreibt der Workflow `Release` die Version in `hue-room-card.js` und hängt die Datei an das Release an. HACS installiert genau diese Datei. Für ein Release, das vor dem Workflow entstanden ist: **Actions › Release › Run workflow** und den Tag eintragen.
+<!-- ha-marketplace:exclude-end -->
 
 ## Lizenz
 

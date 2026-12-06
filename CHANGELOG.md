@@ -1,0 +1,28 @@
+# Changelog
+
+## Unveröffentlicht
+
+### Sicherheit
+- **Farben aus der Konfiguration werden geprüft**, bevor die Karte sie verwendet (`scene_colors`). Erlaubt sind Hex-Werte (`#rgb`, `#rrggbb`, auch mit Alpha), CSS-Farbnamen, `rgb()`/`hsl()` mit Zahlen und Theme-Variablen wie `var(--red-color)`. Alles andere wird ignoriert, der Szenen-Kreis bekommt dann seine Standardfarben.
+- Werte, die eine Integration für eine Lampe meldet (Farbe, Farbtemperatur, Kelvin-Bereich), gelangen nur noch als Zahlen in die Karte.
+
+### Neu
+- **Live-Demo** auf [GitHub Pages](https://pfillip.github.io/custom-hue-card/): Die Karte läuft im offiziellen Live-Demo-Embed von Home Assistant, mit echtem Dashboard-Look, Theme- und Sprachumschaltung und automatischer Raum-Erkennung.
+
+### Geändert
+- README nach dem Vorbild der Very Custom Energy House Card: Buttons für Marketplace und HACS, Bilder mit festen Adressen (damit sie auch im Marketplace erscheinen), Installation und Entwicklerhinweise werden im Marketplace ausgeblendet, Fehlerbehebung.
+- Die Testseite ohne Internet liegt jetzt in `dev/`, `demo/` ist die Live-Demo.
+- Workflows: `actions/checkout@v7` (die Node-20-Warnung ist weg), die HACS-Prüfung läuft ohne Schreibrechte (`permissions: {}`).
+
+## v0.1.0-beta.1
+
+Erste Vorab-Version.
+
+### Neu
+- Raumkarte im Stil der Hue-App: Kopfzeile im Farbverlauf der eingeschalteten Lampen mit Schalter für alle Lichter und Raumhelligkeit, Szenen als Farbkreise, Lampen-Kacheln, Schalter und Geräte, Rollläden, Sensoren. Jede Bedienung passiert in der Karte, ohne Popups.
+- **Raum wählen, fertig:** Entitäten des Raums werden automatisch geladen, direkt oder über ihr Gerät. Versteckte und Diagnose-Entitäten sowie Lichtgruppen werden weggelassen; `exclude_entities` und `include_entities` passen die Auswahl an.
+- **Kacheln nach Fähigkeit:** Ein/Aus, Helligkeit, Weißtöne im Kelvin-Bereich der Lampe, Farben – je nach `supported_color_modes`.
+- **Visueller Editor** mit Raum-Auswahl, Liste der gefundenen Entitäten zum Abwählen und Entitäten aus anderen Räumen.
+- Eintrag in der Kartenauswahl mit Vorschau, Vorschlag der Karte beim Auswählen einer Lampe mit Raum.
+- Deutsch und Englisch, helles und dunkles Design über das Home-Assistant-Theme, bedienbar mit Tastatur und Screenreader.
+- Release-Workflow, der die Version aus dem Tag in die Karte schreibt und die Datei an das Release hängt.

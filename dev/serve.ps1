@@ -10,7 +10,7 @@ while ($listener.IsListening) {
   $ctx = $listener.GetContext()
   $path = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath.TrimStart('/'))
   if ($path -eq '') {
-    $ctx.Response.Redirect('/demo/index.html' + $ctx.Request.Url.Query)
+    $ctx.Response.Redirect('/dev/index.html' + $ctx.Request.Url.Query)
     $ctx.Response.Close()
     continue
   }

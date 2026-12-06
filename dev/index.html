@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hue Room Card – Testseite</title>
+<link rel="stylesheet" href="./theme.css">
+<style>
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 24px}
+  .bar button{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--divider-color);background:var(--card-background-color);color:inherit;font:inherit;cursor:pointer}
+  .bar a{color:inherit}
+  .wrap{display:flex;flex-wrap:wrap;gap:32px;padding:8px 24px 48px;align-items:flex-start}
+  .col{width:min(480px,100%)}
+  .ed{width:min(520px,100%);background:var(--card-background-color);border-radius:16px;padding:20px;box-sizing:border-box}
+  pre{white-space:pre-wrap;font-size:12px;background:rgba(127,127,127,.12);padding:12px;border-radius:8px}
+  #log{font-size:12px;color:var(--secondary-text-color);font-family:ui-monospace,monospace;max-height:160px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong>Testseite mit Beispieldaten</strong>
+  <button id="theme">Hell / Dunkel</button>
+  <button id="lang">Deutsch / English</button>
+  <button id="narrow">Schmal / Breit</button>
+  <a href="?">Beispiel-Wohnzimmer</a>
+  <a href="?data=ha-demo">Daten aus der HA-Demo</a>
+</div>
+<div class="wrap">
+  <div class="col" id="cardcol"><hue-room-card id="card"></hue-room-card></div>
+  <div class="ed">
+    <hue-room-card-editor id="editor"></hue-room-card-editor>
+    <h3>Konfiguration</h3>
+    <pre id="yaml"></pre>
+    <h3>Dienst-Aufrufe</h3>
+    <div id="log"></div>
+  </div>
+</div>
+<script src="../hue-room-card.js"></script>
+<script src="./ha-demo-data.js"></script>
+<script src="./mock-hass.js"></script>
+<script>
+(() => {
+  const card = document.getElementById('card');
+  const editor = document.getElementById('editor');
+  const yaml = document.getElementById('yaml');
+  const log = document.getElementById('log');
+  const push = (h) => { card.hass = h; editor.hass = h; };
+  const mock = createMockHass({
+    dataset: new URLSearchParams(location.search).get('data') === 'ha-demo' ? 'ha-demo' : 'sample',
+    onChange: push,
+    onCall: (domain, service, data) => {
+      const row = document.createElement('div');
+      row.textContent = `${domain}.${service} ${JSON.stringify(data)}`;
+      log.prepend(row);
+    }
+  });
+  let config = mock.config;
+  const showYaml = () => { yaml.textContent = JSON.stringify(config, null, 2); };
+
+  card.setConfig(config);
+  editor.setConfig(config);
+  push(mock.hass());
+  showYaml();
+  editor.addEventListener('config-changed', (ev) => {
+    config = Object.assign({ type: 'custom:hue-room-card' }, ev.detail.config);
+    card.setConfig(config);
+    editor.setConfig(config);
+    showYaml();
+  });
+  let lang = 'de';
+  document.getElementById('theme').onclick = () => document.body.classList.toggle('light');
+  document.getElementById('lang').onclick = () => { lang = lang === 'de' ? 'en' : 'de'; mock.setLang(lang); };
+  document.getElementById('narrow').onclick = () => {
+    const c = document.getElementById('cardcol');
+    c.style.width = c.style.width === '300px' ? '' : '300px';
+  };
+})();
+</script>
+</body>
+</html>
