@@ -150,7 +150,7 @@ The card reads `supported_color_modes` and the kelvin range of the light:
 
 | The light supports | Tile |
 |---|---|
-| only `onoff` | Just the on/off button, no slider, does not expand |
+| only `onoff` | A switch bar in place of the slider, does not expand |
 | `brightness` | Brightness slider |
 | `color_temp` | Slider, expands to whites within the light's range |
 | `hs`, `xy`, `rgb`, `rgbw`, `rgbww` | Slider, expands to colors (and whites if the light supports `color_temp`) |

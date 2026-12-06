@@ -9,7 +9,7 @@
 
 ### Geändert
 - **Standardgröße 85 %** statt 100 %: Die Karte passt so besser neben die Karten von Home Assistant. Wer die bisherige Größe möchte, setzt `scale: 100`.
-- Lampen, die nur ein- und ausschalten können, zeigen keinen Hinweis „Nur Ein/Aus“ mehr. Die Kachel hat nur noch den Ein/Aus-Knopf.
+- **Schaltleiste für Ein/Aus-Lampen:** Lampen, die nur ein- und ausschalten können, haben dort, wo dimmbare Lampen den Slider haben, eine Leiste „Einschalten“/„Ausschalten“. Alle Lampen-Kacheln haben so dieselbe Form, und neben einer dimmbaren Lampe bleibt keine leere Fläche. Der runde Knopf entfällt bei diesen Lampen, die Leiste ist ihr Schalter. Der Hinweis „Nur Ein/Aus“ ist weg.
 - **Kräftigere Lichtfarben:** Lampen ohne Farbangabe (Ein/Aus, dimmbar) leuchten in warmem Gold statt in blassem Creme, Farben und Weißtöne werden weniger mit Weiß gemischt. Eingeschaltete Kacheln und die Kopfzeile haben einen leichten Verlauf, oben links heller, unten rechts dunkler.
 - Die Textfarbe auf eingeschalteten Kacheln richtet sich nach dem tatsächlich besseren Kontrast. Alle Farben, die die Karte anzeigen kann, erreichen mindestens 4,8 : 1.
 - Lange Szenennamen wie „Sonnenuntergang“ brechen nicht mehr mitten im Wort um.

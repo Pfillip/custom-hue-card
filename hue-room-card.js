@@ -29,6 +29,8 @@
       whites: 'Whites',
       colors: 'Colors',
       turn_on: 'Turn on {name}',
+      bar_on: 'Turn on',
+      bar_off: 'Turn off',
       turn_off: 'Turn off {name}',
       brightness: 'Brightness {name}',
       toggle_room: 'Switch all lights in {name}',
@@ -87,6 +89,8 @@
       whites: 'Weißtöne',
       colors: 'Farben',
       turn_on: '{name} einschalten',
+      bar_on: 'Einschalten',
+      bar_off: 'Ausschalten',
       turn_off: '{name} ausschalten',
       brightness: 'Helligkeit {name}',
       toggle_room: 'Alle Lichter in {name} schalten',
@@ -486,6 +490,8 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 [aria-expanded="true"] .chev{transform:rotate(180deg)}
 .pwr{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--hrc-chip)}
 .on .pwr{background:rgba(0,0,0,.12)}
+.onbar{width:100%;height:32px;border-radius:10px;background:var(--hrc-chip);display:flex;align-items:center;gap:8px;padding:0 12px;box-sizing:border-box;font-size:13px;font-weight:600;transition:background .2s}
+.on .onbar{background:rgba(255,255,255,.6);color:#141414}
 .panel{display:flex;flex-direction:column;gap:10px}
 .plabel{font-size:12px;font-weight:600;color:var(--hrc-sub)}
 .whites{display:flex;gap:8px}
@@ -788,8 +794,13 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const label = t(l.on ? 'turn_off' : 'turn_on', { name: l.name });
 
       // A light that can only switch has no slider: the power button is all it needs.
+      // Dimmable lights get the slider; lights that only switch get a switch bar in the same
+      // place, so every tile has the same shape. The bar is their only switch.
       const control = l.caps.dim
         ? `<div class="slider" data-slider="${esc(l.id)}" data-fk="s-${esc(l.id)}" role="slider" tabindex="${l.unavailable ? -1 : 0}" aria-disabled="${l.unavailable}" aria-label="${esc(t('brightness', { name: l.name }))}" aria-valuemin="1" aria-valuemax="100" aria-valuenow="${l.bri}"><div class="fill" style="width:${l.bri}%"></div></div>`
+        : `<button class="onbar" data-action="toggle" data-id="${esc(l.id)}" data-fk="b-${esc(l.id)}" aria-pressed="${l.on}" aria-label="${esc(label)}" ${dis}>${svg(ICONS.power, 16)}<span>${esc(t(l.on ? 'bar_off' : 'bar_on'))}</span></button>`;
+      const power = l.caps.dim
+        ? `<button class="pwr" data-action="toggle" data-id="${esc(l.id)}" data-fk="p-${esc(l.id)}" aria-pressed="${l.on}" aria-label="${esc(label)}" ${dis}>${svg(ICONS.power, 20)}</button>`
         : '';
 
       let panel = '';
@@ -813,7 +824,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       }
 
       return `<div class="tile ${l.on ? 'on' : ''} ${ex ? 'wide' : ''} ${l.unavailable ? 'unavail' : ''}" style="${style}">
-  <div class="thead">${main}<button class="pwr" data-action="toggle" data-id="${esc(l.id)}" data-fk="p-${esc(l.id)}" aria-pressed="${l.on}" aria-label="${esc(label)}" ${dis}>${svg(ICONS.power, 20)}</button></div>
+  <div class="thead">${main}${power}</div>
   ${control}${panel}
 </div>`;
     }
