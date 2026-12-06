@@ -593,13 +593,13 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .sensor .val{display:block;font-size:17px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .msg{padding:16px;color:var(--hrc-sub);font-size:14px}
 ha-card.slim{padding:0}
-.slim-row{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;background:var(--hrc-tile);transition:background .4s,color .4s}
+.slim-row{display:flex;flex-direction:column;gap:9px;padding:11px 14px 13px;background:var(--hrc-tile);transition:background .4s,color .4s,box-shadow .4s}
 .slim-top{display:flex;align-items:center;gap:12px}
-.slim-head{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px}
-.slim-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex-shrink:0}
-.slim-head .nm1{font-size:19px;font-weight:700;line-height:1.2}
-.slim-head .sub{font-size:13px;margin-top:2px}
-.slim-bar{height:36px;border-radius:12px;background:rgba(127,127,127,.2)}
+.slim-head{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.slim-icon{display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0}
+.slim-head .nm1{font-size:18px;font-weight:700;line-height:1.2}
+.slim-head .sub{font-size:12.5px;margin-top:1px}
+.slim-bar{height:30px;border-radius:10px;background:rgba(127,127,127,.2)}
 .lit .sub{color:inherit;opacity:.75}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `;
@@ -920,10 +920,25 @@ ha-card.slim{padding:0}
       const avg = base.length ? Math.round(base.reduce((s, l) => s + l.bri, 0) / base.length) : 0;
       let style = '';
       if (lit.length) {
-        const cols = lit.map((l) => l.bg);
-        const avgLum = lit.reduce((s, l) => s + luminance(l.rgb), 0) / lit.length;
-        const fg = avgLum > DARK_TEXT_FROM ? '#141414' : '#ffffff';
-        style = `background:${litSurface(cols.length > 1 ? `linear-gradient(120deg, ${cols.join(', ')})` : cols[0], fg)};color:${fg}`;
+        // A calm, sideways blend of the lights' colors with solid ends (one color: a plain
+        // surface), shaded from the bottom by how dim the room is: light at 100 %, deep at a
+        // low brightness, like the light itself. The text sits at the top, where the shade is
+        // light, and is dark or white by contrast with the colors.
+        const cols = [...new Set(lit.map((l) => l.bg))];
+        const bg = cols.length > 1
+          ? `linear-gradient(100deg, ${cols.map((col, i) => {
+            const at = Math.round((i / (cols.length - 1)) * 100);
+            const span = i === 0 ? `${col} 0%, ${col} 7%` : i === cols.length - 1 ? `${col} 93%, ${col} 100%` : `${col} ${at}%`;
+            return span;
+          }).join(', ')})`
+          : cols[0];
+        // The shade rises from the bottom over the lower half only, where the slider is, so the
+        // name and status keep the lights' own colors and their contrast (measured on rendered
+        // pixels: a shade reaching the text left neither dark nor white text readable on both lines).
+        const shade = (0.12 + 0.5 * (1 - avg / 100)).toFixed(2);
+        const mean = [0, 1, 2].map((i) => lit.reduce((s, l) => s + l.rgb[i], 0) / lit.length);
+        const fg = textFor(mean);
+        style = `background:linear-gradient(to top, rgba(0,0,0,${shade}) 0%, rgba(0,0,0,0) 55%), ${bg};color:${fg}`;
       }
       const status = lights.length
         ? (lit.length ? t('lights_on', { n: lit.length, total: lights.length }) : t('all_off'))
@@ -1386,8 +1401,8 @@ ha-card.slim{padding:0}
       const lit = lights.filter((l) => l.on);
       const { avg, style, status, briLabel } = this._roomSummary(lights, lit, area);
       const icon = area && area.icon && customElements.get('ha-icon')
-        ? `<ha-icon icon="${esc(area.icon)}" style="--mdc-icon-size:calc(30px * var(--hrc-s, 1))"></ha-icon>`
-        : svg(ICONS.room, 30);
+        ? `<ha-icon icon="${esc(area.icon)}" style="--mdc-icon-size:calc(28px * var(--hrc-s, 1))"></ha-icon>`
+        : svg(ICONS.room, 28);
       const hint = this._hasAction('tap') ? ` aria-description="${esc(t('slider_tap_hint'))}"` : '';
       // Two rows, like the Hue app's room: icon, name and status with the room switch, and below
       // them the brightness bar across the full width. With a tap action, the name runs it too.

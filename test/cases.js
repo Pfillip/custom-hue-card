@@ -749,6 +749,29 @@
       }
     },
     {
+      name: 'room slider card: a dim room is shaded in its lower half only, the text stays readable',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, { area: 'flur' });
+        const shades = [];
+        for (const bri of [255, 107, 3]) {
+          const h = t.card.hass;
+          const st = JSON.parse(JSON.stringify(h.states['light.flur_spot']));
+          st.state = 'on';
+          Object.assign(st.attributes, { brightness: bri, color_mode: 'color_temp', color_temp_kelvin: 2700 });
+          st.last_updated = 'b' + bri;
+          t.card.hass = Object.assign({}, h, { states: Object.assign({}, h.states, { 'light.flur_spot': st }) });
+          await tick(w);
+          const style = t.$('.slim-row').getAttribute('style');
+          const m = style.match(/^background:linear-gradient\(to top, rgba\(0,0,0,([0-9.]+)\) 0%, rgba\(0,0,0,0\) 55%\), (#[0-9a-f]{6});color:(#[0-9a-f]{6})$/);
+          assert.ok(m, `shade from the bottom, up to 55 %: ${style}`);
+          shades.push(Number(m[1]));
+          assert.ok(contrast(m[2], m[3]) >= 4.5, `text on the lamp color at ${bri}: ${contrast(m[2], m[3]).toFixed(2)}`);
+        }
+        assert.ok(shades[0] < shades[1] && shades[1] < shades[2], `darker when dimmer: ${shades.join(' < ')}`);
+        t.done();
+      }
+    },
+    {
       name: 'room slider card: with a tap action, tapping the name runs it too',
       run: async ({ window: w, assert }) => {
         const t = await mountSlider(w, { tap_action: { action: 'navigate', navigation_path: '/x' } });

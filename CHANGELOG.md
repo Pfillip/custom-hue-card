@@ -3,7 +3,7 @@
 ## Unveröffentlicht
 
 ### Neu
-- **Raum-Slider-Karte** (`custom:hue-room-slider-card`): eine zweite, kompakte Karte im selben Paket, nur mit dem Raum, in den Farben der eingeschalteten Lampen. Oben großes Icon, Name, „4 von 6 Lichtern an · 61 %“ und der Raumschalter, darunter der Helligkeits-Slider über die ganze Breite. Sie belegt zwei Zeilen der Abschnitts-Ansicht.
+- **Raum-Slider-Karte** (`custom:hue-room-slider-card`): eine zweite, kompakte Karte im selben Paket, nur mit dem Raum, in den Farben der eingeschalteten Lampen. Oben Icon, Name, „4 von 6 Lichtern an · 61 %“ und der Raumschalter, darunter der Helligkeits-Slider über die ganze Breite. Etwa 87 px hoch, so groß wie die Hue-like-Karte.
   - Wischen setzt die Helligkeit, relativ oder absolut wie in der Raumkarte.
   - Tippen und Gedrückthalten auf dem Slider führen die Standard-Aktionen von Home Assistant aus (`tap_action`, `hold_action`), zum Beispiel `navigate` zu einem anderen Dashboard; ein Tipp auf den Namen führt die Aktion beim Tippen ebenfalls aus. Im Editor mit dem Aktions-Editor von Home Assistant. Ohne Aktion beim Tippen setzt ein Tipp auf den Slider wie gewohnt die Helligkeit.
   - Mit der Tastatur: Pfeiltasten für die Helligkeit, Eingabetaste für die Aktion beim Tippen.
@@ -17,6 +17,7 @@
 - Sensoren konnten ohne Wert erscheinen, wenn die Karte gezeichnet wurde, bevor Home Assistant seine Übersetzungen geladen hatte: Die Karte hat danach nicht neu gezeichnet, weil sich an den Zuständen nichts geändert hatte. Jetzt reagiert sie auch, wenn Home Assistant seine Formatierung oder seine Verzeichnisse (Räume, Geräte, Entitäten) austauscht, zum Beispiel nach einer Umbenennung.
 
 ### Geändert
+- **Ruhigere Raumfarbe mit Tiefe** in der Kopfzeile und der Raum-Slider-Karte, angelehnt an die Hue-like-Karte: die Farben der eingeschalteten Lampen als waagerechter Verlauf mit festen Rändern (bei einer Farbe eine einfarbige Fläche) statt schräg gemischt mit Lichtschimmer. Die untere Hälfte wird umso dunkler, je weniger hell der Raum ist. Name und Status bleiben in der Lampenfarbe und gut lesbar: an gerenderten Pixeln gemessen mindestens 9 : 1 bei warmem bis kaltem Weiß und jeder Helligkeit. (Ein Schatten über die ganze Karte wie bei der Hue-like-Karte ließ dort weder dunkle noch weiße Schrift lesbar.)
 - Der Raum-Slider zeigt den Durchschnitt der eingeschalteten **dimmbaren** Lampen. Ein/Aus-Lampen zählten vorher mit 100 % mit und verfälschten den Wert.
 - Während Pfeiltasten einen Slider verstellen, warten Aktualisierungen aus Home Assistant wie beim Ziehen, damit die Vorschau nicht zurückspringt.
 
