@@ -75,7 +75,7 @@ type: custom:hue-room-card
 area: living_room
 ```
 
-Everything else is in the visual editor: pick the room, untick single entities, rename them, add entities from other rooms, show or hide sections, change size and text size.
+Everything else is in the visual editor: pick the room, untick single entities, rename them, put them in your own order, pick scene colors, add entities from other rooms, show or hide sections, change size and text size.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/editor.png" alt="The visual editor: title, room picker, a switch to load entities automatically and the list of found entities with check boxes and labels such as Whites, Color, Dimmable, On/off and Light group" width="420">
@@ -95,6 +95,7 @@ Everything else is in the visual editor: pick the room, untick single entities, 
 | `show_devices` | boolean | `true` | Show switches and devices |
 | `show_sensors` | boolean | `true` | Show sensors |
 | `names` | mapping | – | Your own display names, by entity ID |
+| `order` | list | – | Entities in the order you want them; the rest follows automatically |
 | `scale` | 60–140 | `85` | Size of the whole card in percent: tiles, spacing, sliders and text |
 | `font_scale` | 70–160 | `100` | Text size in percent, on top of `scale` |
 | `room_brightness` | `relative`, `absolute` | `relative` | How the room slider changes the lights, see below |
@@ -115,6 +116,10 @@ include_entities:
 names:
   switch.tv_plug: TV
   sensor.living_room_humidity: Air
+order:
+  - light.floor_lamp
+  - light.living_room_ceiling
+  - scene.living_room_relax
 scale: 90
 font_scale: 110
 columns: 2
@@ -132,6 +137,14 @@ The slider in the header shows the average brightness of the dimmable lights tha
 - `absolute` sets every light that is on to the same value.
 
 With no light on, the slider turns every light of the room on at the chosen value. Lights that can only switch on and off have no brightness and are left as they are.
+
+### Order
+
+By default each section is sorted by name. To choose the order yourself, open **Order** in the card editor and move entities up or down, or list them under `order` in YAML. Entities you have placed come first, in your order; anything else follows in the automatic order at the end of its section, so a new device in the room still shows up. **Sort automatically** next to a section removes your order for it.
+
+### Scene colors
+
+The circle of a scene gets colors guessed from its name ("Relax", "Read", "Aurora", also in German). To pick them yourself, tap the pencil next to the scene in the card editor: under the name field you can change each color with a color picker, add colors (up to four) or remove them; **Automatic colors** brings the guessed ones back. In YAML they live under `scene_colors`.
 
 ### Display names
 
@@ -195,7 +208,7 @@ hue-room-card-tile: "rgba(127,127,127,.14)"   # background of tiles that are off
 ## Known limitations
 
 - Home Assistant does not know which scene is active. The card marks the scene activated last, as long as lights are on.
-- The colors of the scene circles are guessed from the name (for example "Relax", "Read", "Aurora", also in German). Set them yourself with `scene_colors`.
+- The colors of the scene circles are guessed from the name (for example "Relax", "Read", "Aurora", also in German). Pick them yourself in the editor or with `scene_colors`.
 
 ## Troubleshooting
 

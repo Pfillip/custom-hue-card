@@ -57,6 +57,18 @@
       e_remove: 'Remove {name}',
       e_sections: 'Sections',
       e_columns: 'Light tiles per row',
+      e_order: 'Order',
+      e_order_hint: 'Move entities up or down. Anything you have not placed keeps the automatic order, at the end of its section.',
+      e_up: 'Move {name} up',
+      e_down: 'Move {name} down',
+      e_order_reset: 'Sort {section} automatically',
+      e_order_auto: 'Sort automatically',
+      e_edit_scene: 'Change the name and colors of {name}',
+      e_scene_colors: 'Colors',
+      e_color_n: 'Color {n} of {name}',
+      e_color_add: 'Add a color to {name}',
+      e_color_remove: 'Remove color {n} of {name}',
+      e_color_reset: 'Automatic colors',
       e_room_brightness: 'Room brightness',
       e_rb_relative: 'Relative: every light moves by the same amount',
       e_rb_absolute: 'Absolute: every light gets the same value',
@@ -119,6 +131,18 @@
       e_remove: '{name} entfernen',
       e_sections: 'Bereiche der Karte',
       e_columns: 'Lampen-Kacheln pro Zeile',
+      e_order: 'Reihenfolge',
+      e_order_hint: 'Verschiebe Entitäten nach oben oder unten. Was du nicht platziert hast, folgt in der automatischen Reihenfolge am Ende seines Bereichs.',
+      e_up: '{name} nach oben',
+      e_down: '{name} nach unten',
+      e_order_reset: '{section} automatisch sortieren',
+      e_order_auto: 'Automatisch sortieren',
+      e_edit_scene: 'Name und Farben von {name} ändern',
+      e_scene_colors: 'Farben',
+      e_color_n: 'Farbe {n} von {name}',
+      e_color_add: 'Farbe zu {name} hinzufügen',
+      e_color_remove: 'Farbe {n} von {name} entfernen',
+      e_color_reset: 'Automatische Farben',
       e_room_brightness: 'Raumhelligkeit',
       e_rb_relative: 'Relativ: alle Lampen ändern sich um denselben Betrag',
       e_rb_absolute: 'Absolut: alle Lampen bekommen denselben Wert',
@@ -322,6 +346,15 @@
     }
     const out = { lights: [], scenes: [], devices: [], sensors: [] };
     for (const id of ids) out[classify(id)].push(id);
+    // `order` comes first, in its order; everything else follows in the automatic order, so a
+    // new device in the room still shows up, at the end of its section.
+    const rank = new Map((Array.isArray(config.order) ? config.order : []).map((id, i) => [id, i]));
+    if (rank.size) {
+      for (const section of Object.keys(out)) {
+        const pinned = out[section].filter((id) => rank.has(id)).sort((a, b) => rank.get(a) - rank.get(b));
+        out[section] = pinned.concat(out[section].filter((id) => !rank.has(id)));
+      }
+    }
     return out;
   }
 
@@ -438,6 +471,23 @@
     return SCENE_FALLBACK[h % SCENE_FALLBACK.length];
   }
   const gradient = (cols) => (cols.length > 1 ? `linear-gradient(135deg, ${cols.join(', ')})` : cols[0]);
+
+  // A color as #rrggbb, the only form a color picker takes. Names and rgb() go through a
+  // canvas; what cannot be resolved there (a theme variable) shows as gray in the picker.
+  let colorCanvas = null;
+  function toHex(color) {
+    const s = String(color || '').trim().toLowerCase();
+    if (/^#[0-9a-f]{6}$/.test(s)) return s;
+    if (/^#[0-9a-f]{3}$/.test(s)) return '#' + s.slice(1).split('').map((ch) => ch + ch).join('');
+    if (/^#[0-9a-f]{8}$/.test(s)) return s.slice(0, 7);
+    if (colorCanvas === null) colorCanvas = document.createElement('canvas').getContext('2d') || false;
+    if (colorCanvas) {
+      colorCanvas.fillStyle = '#888888';
+      colorCanvas.fillStyle = s;
+      if (/^#[0-9a-f]{6}$/.test(colorCanvas.fillStyle)) return colorCanvas.fillStyle;
+    }
+    return '#888888';
+  }
 
   // ---------------------------------------------------------------- styles
 
@@ -616,7 +666,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 
     setConfig(config) {
       if (!config || typeof config !== 'object') throw new Error('Invalid configuration');
-      for (const key of ['exclude_entities', 'include_entities']) {
+      for (const key of ['exclude_entities', 'include_entities', 'order']) {
         if (config[key] != null && !Array.isArray(config[key])) throw new Error(`${key} must be a list`);
       }
       if (config.names != null && (typeof config.names !== 'object' || Array.isArray(config.names))) {
@@ -1234,7 +1284,26 @@ input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--hrc-acce
 .add button,.btn{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--hrc-accent);color:#141414;font:inherit;font-weight:600;cursor:pointer}
 .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .checks label{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 10px;border-radius:10px;background:var(--secondary-background-color,rgba(127,127,127,.12));cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--hrc-accent);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--hrc-accent);outline-offset:2px}
+details.order>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+details.order>summary::-webkit-details-marker{display:none}
+details.order>summary h3{margin:0}
+details.order>summary .chev{transition:transform .2s;opacity:.7}
+details.order[open]>summary .chev{transform:rotate(180deg)}
+.ord{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:10px;background:var(--secondary-background-color,rgba(127,127,127,.12))}
+.ord .t{flex:1;min-width:0}
+.ord .t b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ord-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.link{border:0;background:none;color:var(--hrc-accent);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:8px 4px;min-height:36px}
+.icon-btn:disabled{opacity:.25;cursor:default;background:none}
+.rename label{display:flex;flex-direction:column;gap:4px}
+.colors-edit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
+.swatch{display:flex;align-items:center;gap:2px;padding:3px;border-radius:22px;background:rgba(127,127,127,.15)}
+.swatch input[type=color]{width:38px;height:38px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.swatch input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.swatch input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
+.swatch input[type=color]::-moz-color-swatch{border:none;border-radius:50%}
+.swatch .icon-btn{width:30px;height:30px}
 `;
 
   class HueRoomCardEditor extends HTMLElement {
@@ -1243,8 +1312,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       this.attachShadow({ mode: 'open' });
       const root = this.shadowRoot;
       this._renaming = new Set();
+      this._orderOpen = false;
       root.addEventListener('change', (ev) => this._onChange(ev));
       root.addEventListener('click', (ev) => this._onClick(ev));
+      // Remember whether "Order" is open, so a change in it does not fold it away.
+      root.addEventListener('toggle', (ev) => {
+        if (ev.target && ev.target.classList && ev.target.classList.contains('order')) this._orderOpen = ev.target.open;
+      }, true);
       // Show the slider value while it moves; the config changes when it is let go.
       root.addEventListener('input', (ev) => {
         const el = ev.target;
@@ -1301,6 +1375,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
         for (const [id, n] of Object.entries(clean.names)) if (typeof n === 'string' && n.trim()) names[id] = n.trim();
         if (Object.keys(names).length) clean.names = names; else delete clean.names;
       }
+      if (Array.isArray(clean.order)) clean.order = [...new Set(clean.order)];
+      if (Array.isArray(clean.order) && !clean.order.length) delete clean.order;
+      if (clean.scene_colors) {
+        const colors = {};
+        for (const [id, list] of Object.entries(clean.scene_colors)) if (Array.isArray(list) && list.length) colors[id] = list;
+        if (Object.keys(colors).length) clean.scene_colors = colors; else delete clean.scene_colors;
+      }
       this._config = clean;
       this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: clean }, bubbles: true, composed: true }));
       this._render();
@@ -1320,6 +1401,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       else if (k === 'room_brightness') c.room_brightness = el.value;
       else if (k === 'scale' || k === 'font_scale') c[k] = Number(el.value);
       else if (k === 'rename') c.names = { ...(c.names || {}), [el.dataset.id]: el.value };
+      else if (k === 'scene-color') {
+        const list = this._sceneColors(el.dataset.id);
+        list[Number(el.dataset.i)] = el.value;
+        c.scene_colors = { ...(c.scene_colors || {}), [el.dataset.id]: list };
+      }
       else if (k.startsWith('show_')) c[k] = el.checked;
       else if (k === 'entity') {
         const id = el.dataset.id;
@@ -1344,7 +1430,41 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
         this._emit({ ...this._config, include_entities: (this._config.include_entities || []).filter((x) => x !== id) });
       } else if (el.dataset.act === 'add') {
         this._addInclude();
+      } else if (el.dataset.act === 'move') {
+        this._move(el.dataset.section, el.dataset.id, Number(el.dataset.dir));
+      } else if (el.dataset.act === 'order-reset') {
+        const list = resolveEntities(this._hass, this._config)[el.dataset.section];
+        this._emit({ ...this._config, order: (this._config.order || []).filter((id) => !list.includes(id)) });
+      } else if (el.dataset.act === 'color-add' || el.dataset.act === 'color-remove') {
+        const id = el.dataset.id;
+        const list = this._sceneColors(id);
+        if (el.dataset.act === 'color-add' && list.length < 4) list.push(list[list.length - 1]);
+        if (el.dataset.act === 'color-remove' && list.length > 1) list.splice(Number(el.dataset.i), 1);
+        this._emit({ ...this._config, scene_colors: { ...(this._config.scene_colors || {}), [id]: list } });
+      } else if (el.dataset.act === 'color-reset') {
+        const colors = { ...(this._config.scene_colors || {}) };
+        delete colors[el.dataset.id];
+        this._emit({ ...this._config, scene_colors: colors });
       }
+    }
+
+    // Moves an entity one place within its section. The section's whole shown order is written,
+    // so it reads in the YAML as the card shows it; other sections keep theirs.
+    _move(section, id, dir) {
+      const list = resolveEntities(this._hass, this._config)[section].slice();
+      const i = list.indexOf(id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      const others = (this._config.order || []).filter((x) => !list.includes(x));
+      this._emit({ ...this._config, order: others.concat(list) });
+    }
+
+    // The colors a scene circle shows now (set, or guessed from the name), as #rrggbb.
+    _sceneColors(id) {
+      const area = areaInfo(this._hass, this._config.area);
+      const name = displayName(this._hass, this._config, id, area ? area.name : '');
+      return sceneColors(this._config, id, name).map(toHex);
     }
 
     _addInclude(value) {
@@ -1372,11 +1492,52 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       const excluded = new Set(c.exclude_entities || []);
       const areaName = area ? area.name : '';
 
-      // A pencil opens a name field right under the entity, in the list itself.
-      const pencil = (id, name) => `<button class="icon-btn" data-act="rename-toggle" data-id="${esc(id)}" aria-expanded="${this._renaming.has(id)}" aria-label="${esc(t('e_rename', { name }))}">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', 16)}</button>`;
+      // A pencil opens a name field right under the entity, in the list itself; for a scene also
+      // its colors, each with a color picker.
+      const isScene = (id) => domainOf(id) === 'scene';
+      const pencil = (id, name) => `<button class="icon-btn" data-act="rename-toggle" data-id="${esc(id)}" aria-expanded="${this._renaming.has(id)}" aria-label="${esc(t(isScene(id) ? 'e_edit_scene' : 'e_rename', { name }))}">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', 16)}</button>`;
+      const colorsEdit = (id, name) => {
+        const list = this._sceneColors(id);
+        const custom = !!(c.scene_colors && c.scene_colors[id]);
+        const swatches = list.map((col, i) => `<span class="swatch">
+  <input type="color" data-k="scene-color" data-id="${esc(id)}" data-i="${i}" value="${col}" aria-label="${esc(t('e_color_n', { n: i + 1, name }))}">
+  ${list.length > 1 ? `<button class="icon-btn" data-act="color-remove" data-id="${esc(id)}" data-i="${i}" aria-label="${esc(t('e_color_remove', { n: i + 1, name }))}">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 14)}</button>` : ''}
+</span>`).join('');
+        return `<div class="colors-edit" role="group" aria-label="${esc(t('e_scene_colors'))}">
+  <span>${esc(t('e_scene_colors'))}</span>
+  ${swatches}
+  ${list.length < 4 ? `<button class="icon-btn" data-act="color-add" data-id="${esc(id)}" aria-label="${esc(t('e_color_add', { name }))}">${svg('<path d="M12 5v14M5 12h14"/>', 16)}</button>` : ''}
+  ${custom ? `<button class="link" data-act="color-reset" data-id="${esc(id)}">${esc(t('e_color_reset'))}</button>` : ''}
+</div>`;
+      };
       const renameRow = (id, def) => this._renaming.has(id)
-        ? `<label class="rename">${esc(t('e_display_name'))}<input type="text" data-k="rename" data-id="${esc(id)}" value="${esc(customName(c, id) || '')}" placeholder="${esc(def)}" aria-describedby="hrc-name-hint"></label>`
+        ? `<div class="rename"><label>${esc(t('e_display_name'))}<input type="text" data-k="rename" data-id="${esc(id)}" value="${esc(customName(c, id) || '')}" placeholder="${esc(def)}" aria-describedby="hrc-name-hint"></label>${isScene(id) ? colorsEdit(id, customName(c, id) || def) : ''}</div>`
         : '';
+
+      // "Order": what the card shows, per section, with buttons to move each entity.
+      const shownBySection = resolveEntities(h, c);
+      const sectionTitles = { lights: t('lights'), scenes: t('scenes'), devices: t('devices'), sensors: t('sensors') };
+      const orderSet = new Set(c.order || []);
+      const arrow = (path) => svg(`<path d="${path}"/>`, 16);
+      const orderGroups = Object.keys(shownBySection).filter((s) => shownBySection[s].length > 1).map((s) => {
+        const list = shownBySection[s];
+        const rows = list.map((id, i) => {
+          const name = displayName(h, c, id, areaName);
+          return `<div class="ord">
+  <span class="t"><b>${esc(name)}</b></span>
+  <button class="icon-btn" data-act="move" data-k="move-up" data-section="${s}" data-id="${esc(id)}" data-dir="-1" aria-label="${esc(t('e_up', { name }))}" ${i === 0 ? 'disabled' : ''}>${arrow('M6 15l6-6 6 6')}</button>
+  <button class="icon-btn" data-act="move" data-k="move-down" data-section="${s}" data-id="${esc(id)}" data-dir="1" aria-label="${esc(t('e_down', { name }))}" ${i === list.length - 1 ? 'disabled' : ''}>${arrow('M6 9l6 6 6-6')}</button>
+</div>`;
+        }).join('');
+        const placed = list.some((id) => orderSet.has(id));
+        return `<div class="ord-hd"><h4>${esc(sectionTitles[s])}</h4>${placed ? `<button class="link" data-act="order-reset" data-section="${s}" aria-label="${esc(t('e_order_reset', { section: sectionTitles[s] }))}">${esc(t('e_order_auto'))}</button>` : ''}</div>
+<div class="list">${rows}</div>`;
+      }).join('');
+      const orderSection = orderGroups ? `<details class="order" ${this._orderOpen ? 'open' : ''}>
+    <summary><h3>${esc(t('e_order'))}</h3>${svg('<path d="M6 9l6 6 6-6"/>', 18, 'class="chev"')}</summary>
+    <p class="hint">${esc(t('e_order_hint'))}</p>
+    ${orderGroups}
+  </details>` : '';
       let row = 0;
 
       let found = '';
@@ -1462,6 +1623,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <div style="margin-top:10px">${adder}</div>
     <p class="hint" id="hrc-name-hint">${esc(t('e_display_name_hint'))}</p>
   </section>
+  ${orderSection}
   <section>
     <h3>${esc(t('e_sections'))}</h3>
     <div class="checks" style="margin-top:10px">
@@ -1505,8 +1667,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       }
 
       if (focusKey) {
-        const el = [...this.shadowRoot.querySelectorAll('[data-k]')].find((n) => (n.dataset.k + (n.dataset.id || '')) === focusKey);
-        if (el) el.focus({ preventScroll: true });
+        let el = [...this.shadowRoot.querySelectorAll('[data-k]')].find((n) => (n.dataset.k + (n.dataset.id || '')) === focusKey);
+        // An entity moved to the top or bottom: its arrow is now off, so focus the other one.
+        if (el && el.disabled && el.dataset.act === 'move') {
+          el = el.parentElement.querySelector('[data-act="move"]:not([disabled])') || el;
+        }
+        if (el && !el.disabled) el.focus({ preventScroll: true });
       }
     }
   }

@@ -577,6 +577,106 @@
     }
   );
 
+  // ---- manual order and scene colors in the editor
+  async function mountEditor(w, config) {
+    const mock = w.createMockHass({ dataset: 'sample' });
+    const editor = w.document.createElement('hue-room-card-editor');
+    w.document.body.appendChild(editor);
+    const state = { last: null };
+    editor.addEventListener('config-changed', (ev) => { state.last = ev.detail.config; editor.setConfig(state.last); });
+    editor.setConfig(Object.assign({ type: 'custom:hue-room-card', area: 'wohnzimmer' }, config));
+    editor.hass = mock.hass();
+    await tick(w);
+    const sr = editor.shadowRoot;
+    return { editor, state, $: (sel) => sr.querySelector(sel), $$: (sel) => Array.from(sr.querySelectorAll(sel)), done: () => editor.remove() };
+  }
+
+  cases.push(
+    {
+      name: 'order: placed entities come first, the rest follows in the automatic order',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w, { order: ['light.flur_spot', 'light.stehlampe', 'scene.wohnzimmer_nachtlicht', 'light.not_in_this_room'] });
+        assert.deepEqual(t.$$('.tile .nm1').map((n) => n.textContent),
+          ['Flur Spot', 'Stehlampe', 'Deckenlampe', 'Hue Go', 'Leselampe', 'Regal-Spots', 'TV Lightstrip']);
+        assert.equal(t.$('.scene .nm').textContent, 'Nachtlicht');
+        t.done();
+      }
+    },
+    {
+      name: 'order: rejects an order that is not a list',
+      run: ({ window: w, assert }) => {
+        const card = w.document.createElement('hue-room-card');
+        let message = '';
+        try { card.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer', order: 'light.x' }); } catch (e) { message = e.message; }
+        assert.match(message, /order must be a list/);
+      }
+    },
+    {
+      name: 'order: the editor moves entities and writes the shown order of that section',
+      run: async ({ window: w, assert }) => {
+        const e = await mountEditor(w, {});
+        const btn = (dir, id) => e.$(`[data-act="move"][data-k="move-${dir}"][data-id="${id}"]`);
+        assert.equal(btn('up', 'light.wohnzimmer_decke').disabled, true, 'the first cannot move up');
+        btn('down', 'light.wohnzimmer_decke').click();
+        assert.deepEqual(e.state.last.order,
+          ['light.hue_go', 'light.wohnzimmer_decke', 'light.leselampe', 'light.regal_spots', 'light.stehlampe', 'light.tv_lightstrip']);
+        btn('up', 'scene.wohnzimmer_sonnenuntergang').click();
+        assert.equal(e.state.last.order.length, 12, 'the scenes are added, the lights stay');
+        assert.equal(e.state.last.order[6 + 4], 'scene.wohnzimmer_sonnenuntergang');
+        e.done();
+      }
+    },
+    {
+      name: 'order: "sort automatically" removes the order of that section only',
+      run: async ({ window: w, assert }) => {
+        const e = await mountEditor(w, { order: ['light.stehlampe', 'scene.wohnzimmer_nachtlicht'] });
+        const resets = e.$$('[data-act="order-reset"]');
+        assert.equal(resets.length, 2, 'one per placed section');
+        e.$('[data-act="order-reset"][data-section="lights"]').click();
+        assert.deepEqual(e.state.last.order, ['scene.wohnzimmer_nachtlicht']);
+        e.$('[data-act="order-reset"][data-section="scenes"]').click();
+        assert.equal(e.state.last.order, undefined, 'an empty order is removed');
+        e.done();
+      }
+    },
+    {
+      name: 'scene colors: the pencil of a scene opens its colors to change, add and remove',
+      run: async ({ window: w, assert }) => {
+        const e = await mountEditor(w, {});
+        const id = 'scene.wohnzimmer_lesen';
+        e.$(`[data-act="rename-toggle"][data-id="${id}"]`).click();
+        const inputs = () => e.$$(`input[data-k="scene-color"][data-id="${id}"]`);
+        assert.deepEqual(inputs().map((i) => i.value), ['#fff1d6', '#ffe2b8'], 'starts with the guessed colors');
+        assert.ok(!e.$(`[data-act="color-reset"][data-id="${id}"]`), 'nothing to reset yet');
+        inputs()[0].value = '#ff0000';
+        inputs()[0].dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.deepEqual(e.state.last.scene_colors, { [id]: ['#ff0000', '#ffe2b8'] });
+        e.$(`[data-act="color-add"][data-id="${id}"]`).click();
+        assert.deepEqual(e.state.last.scene_colors[id], ['#ff0000', '#ffe2b8', '#ffe2b8']);
+        e.$(`[data-act="color-remove"][data-id="${id}"][data-i="0"]`).click();
+        assert.deepEqual(e.state.last.scene_colors[id], ['#ffe2b8', '#ffe2b8']);
+        e.$(`[data-act="color-reset"][data-id="${id}"]`).click();
+        assert.equal(e.state.last.scene_colors, undefined, 'back to the automatic colors');
+        assert.equal(inputs().length, 2, 'the colors stay open after each change');
+        e.done();
+      }
+    },
+    {
+      name: 'scene colors: at most four, at least one, and no colors for other entities',
+      run: async ({ window: w, assert }) => {
+        const e = await mountEditor(w, { scene_colors: { 'scene.wohnzimmer_lesen': ['red', 'rgb(0, 0, 255)', '#0f0', '#123456'] } });
+        e.$('[data-act="rename-toggle"][data-id="scene.wohnzimmer_lesen"]').click();
+        assert.ok(!e.$('[data-act="color-add"][data-id="scene.wohnzimmer_lesen"]'), 'no fifth color');
+        const values = e.$$('input[data-k="scene-color"]').map((i) => i.value);
+        assert.equal(values[2], '#00ff00', 'short hex is expanded for the color picker');
+        assert.equal(values[3], '#123456');
+        e.$('[data-act="rename-toggle"][data-id="light.leselampe"]').click();
+        assert.equal(e.$$('input[data-k="scene-color"][data-id="light.leselampe"]').length, 0);
+        e.done();
+      }
+    }
+  );
+
   if (typeof module !== 'undefined' && module.exports) module.exports = cases;
   else root.HRC_TEST_CASES = cases;
 })(typeof window !== 'undefined' ? window : this);
