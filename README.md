@@ -28,7 +28,7 @@ Eine Raumkarte für Home Assistant im Stil der Hue-App. Lampen, Szenen, Schalter
 
 ### Von Hand
 
-1. `hue-room-card.js` in den Ordner `config/www/` kopieren.
+1. `hue-room-card.js` aus dem [neuesten Release](https://github.com/Pfillip/custom-hue-card/releases) herunterladen und in den Ordner `config/www/` kopieren.
 2. **Einstellungen › Dashboards › ⋮ › Ressourcen › Ressource hinzufügen**:
    URL `/local/hue-room-card.js`, Typ **JavaScript-Modul**.
 3. Die Seite neu laden.
@@ -131,6 +131,15 @@ hue-room-card-tile: "rgba(127,127,127,.14)"   # Hintergrund ausgeschalteter Kach
 ## Testseite
 
 `demo/index.html` zeigt die Karte und den Editor mit Beispieldaten, ohne Home Assistant. Unter Windows startet `demo/serve.ps1` einen kleinen Webserver auf `http://localhost:8765`. Mit `?data=ha-demo` lädt die Seite Entitäten aus der offiziellen Home-Assistant-Demo.
+
+## Ein Release veröffentlichen
+
+1. Auf GitHub ein Release mit einem Tag wie `v0.2.0` oder `v0.2.0-beta.1` veröffentlichen.
+2. Der Workflow `Release` schreibt die Version aus dem Tag in `hue-room-card.js` und hängt die Datei an das Release an. HACS installiert genau diese Datei.
+
+Für ein Release, das vor dem Workflow entstanden ist: **Actions › Release › Run workflow** und den Tag eintragen.
+
+## Bilder
 
 Die Bilder in diesem README und das Vorschaubild des Repos erzeugt `docs/make-images.ps1` aus `docs/shot.html` (braucht Edge oder Chrome).
 

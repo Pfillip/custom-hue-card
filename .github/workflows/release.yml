@@ -1,0 +1,47 @@
+name: Release
+
+# When a release is published, write its version into the card and attach the file to the release.
+# HACS installs that attached file, so the version the card reports always matches the release.
+# For a release made before this workflow existed, run it by hand with the tag.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of an existing release, e.g. v0.1.0-beta.1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    name: Attach hue-room-card.js
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Write the version into the card
+        run: |
+          version="${TAG#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'; then
+            echo "::error::Tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
+            exit 1
+          fi
+          sed -i -E "s/^(  const VERSION = ')[^']*(';)$/\1${version}\2/" hue-room-card.js
+          if ! grep -q "^  const VERSION = '${version}';$" hue-room-card.js; then
+            echo "::error::Could not set the version in hue-room-card.js"
+            exit 1
+          fi
+          echo "Version set to $version"
+
+      - name: Attach the file to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" hue-room-card.js --clobber

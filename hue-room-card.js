@@ -7,7 +7,8 @@
 (() => {
   'use strict';
 
-  const VERSION = '0.1.0';
+  // Set from the release tag by .github/workflows/release.yml.
+  const VERSION = '0.1.0-beta.1';
   const CARD_TAG = 'hue-room-card';
   const EDITOR_TAG = 'hue-room-card-editor';
 
