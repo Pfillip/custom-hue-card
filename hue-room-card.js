@@ -194,8 +194,10 @@
     });
     return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
   }
-  // Dark text when it gives more contrast than white.
-  const textFor = (rgb) => (luminance(rgb) > 0.18 ? '#141414' : '#ffffff');
+  // Dark or white text, whichever contrasts more with the background. The two are equal at a
+  // luminance of about 0.195 (dark text #141414 against white text).
+  const DARK_TEXT_FROM = 0.195;
+  const textFor = (rgb) => (luminance(rgb) > DARK_TEXT_FROM ? '#141414' : '#ffffff');
 
   // ---------------------------------------------------------------- icons (own stroke icons)
 
@@ -371,8 +373,18 @@
     const k = Number(a.color_temp_kelvin);
     if (k > 0) return kelvinToRgb(clamp(k, 1000, 40000));
     if (Array.isArray(a.hs_color)) return hsToRgb(clamp(Number(a.hs_color[0]) || 0, 0, 360), clamp(Number(a.hs_color[1]) || 0, 0, 100));
-    return [255, 214, 160];
+    return WARM_GLOW;
   }
+
+  // Lights that report no color (on/off, dimmable) glow in a warm gold, like an incandescent bulb.
+  const WARM_GLOW = [250, 192, 98];
+  // How much white goes into a light's color: enough for dark text, little enough to keep the color.
+  const LIGHT_TINT = 0.12;
+  // Depth on lit surfaces: a little light from the top left, a little shadow to the bottom right.
+  // Under white text (dark colors) only the shadow, so the text keeps its contrast.
+  const GLOW = 'linear-gradient(150deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 45%, rgba(0,0,0,.12) 100%)';
+  const SHADE = 'linear-gradient(150deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.14) 100%)';
+  const litSurface = (base, fg) => `${fg === '#ffffff' ? SHADE : GLOW}, ${base}`;
 
   const WHITES = [2000, 2700, 3500, 4500, 5500, 6500];
   const COLORS = [[0, 75], [25, 85], [45, 80], [95, 60], [170, 60], [215, 65], [265, 55], [320, 50]];
@@ -625,7 +637,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
     // cannot hyphenate (Chrome on Windows has no German dictionary). Shrink that name's text a
     // little, down to 80 %, so its longest word fits; only beyond that does it break.
     _fitNames() {
-      for (const el of this.shadowRoot.querySelectorAll('.nm1.wrap')) {
+      for (const el of this.shadowRoot.querySelectorAll('.nm1.wrap, .scene .nm')) {
         el.style.fontSize = '';
         const available = el.clientWidth;
         const word = el.textContent.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
@@ -692,7 +704,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const on = st.state === 'on';
       const caps = lightCaps(st);
       const bri = on ? (a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 100) : 0;
-      const rgb = mixWhite(lightRgb(st), 0.35);
+      const rgb = mixWhite(lightRgb(st), LIGHT_TINT);
       return {
         id, st, on, caps, bri, rgb,
         unavailable: st.state === 'unavailable' || st.state === 'unknown',
@@ -710,8 +722,8 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       if (lit.length) {
         const cols = lit.map((l) => l.bg);
         const avgLum = lit.reduce((s, l) => s + luminance(l.rgb), 0) / lit.length;
-        const fg = avgLum > 0.18 ? '#141414' : '#ffffff';
-        style = `background:${cols.length > 1 ? `linear-gradient(120deg, ${cols.join(', ')})` : cols[0]};color:${fg}`;
+        const fg = avgLum > DARK_TEXT_FROM ? '#141414' : '#ffffff';
+        style = `background:${litSurface(cols.length > 1 ? `linear-gradient(120deg, ${cols.join(', ')})` : cols[0], fg)};color:${fg}`;
       }
       const temp = this._ents.sensors.find((id) => h.states[id].attributes.device_class === 'temperature');
       const status = lights.length
@@ -765,7 +777,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       const canExpand = (l.caps.color || l.caps.ct) && !l.unavailable;
       const ex = canExpand && this._expanded === l.id;
       const sub = l.unavailable ? t('unavailable') : !l.on ? t('off') : l.caps.dim ? l.bri + ' %' : t('on');
-      const style = l.on ? `background:${l.bg};color:${l.fg}` : '';
+      const style = l.on ? `background:${litSurface(l.bg, l.fg)};color:${l.fg}` : '';
       const dis = l.unavailable ? 'disabled' : '';
       const icon = iconHtml(this._hass, l.id, 'bulb', 26);
       const chev = canExpand ? svg(ICONS.chevron, 16, 'class="chev"') : '';
