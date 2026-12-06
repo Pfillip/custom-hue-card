@@ -850,6 +850,31 @@
       }
     },
     {
+      name: 'room slider card: actions get an entity, the configured one, else the room group, else the first light',
+      run: async ({ window: w, assert }) => {
+        const tap = { action: 'more-info' };
+        const tapOn = (t) => { pointer(w, t.bar, 'pointerdown', 40); pointer(w, t.bar, 'pointerup', 41); return t.actions[t.actions.length - 1].config.entity; };
+        let t = await mountSlider(w, { tap_action: tap });
+        assert.equal(tapOn(t), 'light.wohnzimmer_gruppe', 'the Hue room group');
+        t.done();
+        t = await mountSlider(w, { area: 'flur', tap_action: tap });
+        assert.equal(tapOn(t), 'light.flur_spot', 'no group: the first light');
+        t.done();
+        t = await mountSlider(w, { entity: 'light.stehlampe', tap_action: tap });
+        assert.equal(tapOn(t), 'light.stehlampe', 'the configured entity');
+        t.done();
+      }
+    },
+    {
+      name: 'room slider card: rejects an entity that is no entity id',
+      run: ({ window: w, assert }) => {
+        const card = w.document.createElement('hue-room-slider-card');
+        let message = '';
+        try { card.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer', entity: 'wohnzimmer' }); } catch (e) { message = e.message; }
+        assert.match(message, /entity must be an entity id/);
+      }
+    },
+    {
       name: 'room slider card: rejects an action that is not an object',
       run: ({ window: w, assert }) => {
         const card = w.document.createElement('hue-room-slider-card');

@@ -100,6 +100,7 @@ tap_action:
 
 - **Swipe** across the bar to set the brightness, relative or absolute as in the room card (`room_brightness`).
 - **Tap** and **hold** on the bar run Home Assistant's standard actions, `tap_action` and `hold_action`: open another dashboard (`navigate`), `more-info`, `url`, `perform-action`, with a confirmation if you set one. A tap on the room's name runs the tap action too. In the card editor they use the same action editor as the built-in cards. Without a tap action, a tap on the bar sets the brightness where you tap.
+- Actions that need an entity (`more-info`, `toggle`) use `entity`. Without it, the card picks the room's light group (a Hue room) or, if there is none, its first light.
 - With the keyboard, the arrow keys set the brightness and Enter runs the tap action.
 
 It takes `area`, `name`, `auto_entities`, `exclude_entities`, `include_entities`, `names`, `room_brightness`, `scale` and `font_scale` like the room card, and only uses the lights.

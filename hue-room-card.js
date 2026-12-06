@@ -63,7 +63,8 @@
       e_columns: 'Light tiles per row',
       e_actions: 'Actions',
       e_actions_hint: 'A swipe across the bar sets the brightness. A tap or a hold runs these actions, for example to open the room\'s own dashboard. Without a tap action, a tap sets the brightness where you tap.',
-      e_actions_yaml: 'Set tap_action and hold_action in the YAML editor, as for any Home Assistant card.',
+      e_actions_yaml: 'Set entity, tap_action and hold_action in the YAML editor, as for any Home Assistant card.',
+      e_entity: 'Entity for the actions (optional, default: the room’s light group or first light)',
       e_tap_action: 'Tap action',
       e_hold_action: 'Hold action',
       e_order: 'Order',
@@ -144,7 +145,8 @@
       e_columns: 'Lampen-Kacheln pro Zeile',
       e_actions: 'Aktionen',
       e_actions_hint: 'Wischen über die Leiste setzt die Helligkeit. Tippen oder Gedrückthalten führt diese Aktionen aus, zum Beispiel um das Dashboard des Raums zu öffnen. Ohne Aktion beim Tippen setzt ein Tipp die Helligkeit an dieser Stelle.',
-      e_actions_yaml: 'Stelle tap_action und hold_action im YAML-Editor ein, wie bei jeder Home-Assistant-Karte.',
+      e_actions_yaml: 'Stelle entity, tap_action und hold_action im YAML-Editor ein, wie bei jeder Home-Assistant-Karte.',
+      e_entity: 'Entität für die Aktionen (optional, sonst die Lichtgruppe oder erste Lampe des Raums)',
       e_tap_action: 'Aktion beim Tippen',
       e_hold_action: 'Aktion beim Gedrückthalten',
       e_order: 'Reihenfolge',
@@ -1231,9 +1233,21 @@ ha-card.slim{padding:0}
 
     // The standard way a card hands an action to Home Assistant, which runs it as for its own
     // cards: navigate, more-info, url, perform-action, toggle, with a confirmation if set.
+    // The entity Home Assistant's actions (more-info, toggle, …) act on: the configured one, else
+    // the room's light group (a Hue room), else its first light.
+    _actionEntity() {
+      const c = this._config;
+      if (c.entity) return c.entity;
+      if (this._hass) {
+        const group = discover(this._hass, c).find((e) => e.skip === 'group' && this._hass.states[e.id]);
+        if (group) return group.id;
+      }
+      return (this._ents && this._ents.lights[0]) || undefined;
+    }
+
     _fireAction(kind) {
       const c = this._config;
-      const config = { entity: c.entity, tap_action: c.tap_action, hold_action: c.hold_action };
+      const config = { entity: this._actionEntity(), tap_action: c.tap_action, hold_action: c.hold_action };
       this.dispatchEvent(new CustomEvent('hass-action', { detail: { config, action: kind }, bubbles: true, composed: true }));
     }
 
@@ -1376,6 +1390,9 @@ ha-card.slim{padding:0}
     }
 
     setConfig(config) {
+      if (config && config.entity != null && (typeof config.entity !== 'string' || !config.entity.includes('.'))) {
+        throw new Error('entity must be an entity id, e.g. light.living_room');
+      }
       for (const key of ['tap_action', 'hold_action']) {
         if (config && config[key] != null && (typeof config[key] !== 'object' || Array.isArray(config[key]))) {
           throw new Error(`${key} must be an action, e.g. action: navigate`);
@@ -1547,6 +1564,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       for (const k of ['exclude_entities', 'include_entities']) if (Array.isArray(clean[k]) && !clean[k].length) delete clean[k];
       for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (clean[k] !== false) delete clean[k];
       if (!clean.name) delete clean.name;
+      if (!clean.entity) delete clean.entity;
       if (Number(clean.columns) === 2 || !clean.columns) delete clean.columns;
       if (clean.room_brightness !== 'absolute') delete clean.room_brightness;
       for (const k of ['scale', 'font_scale']) if (!clean[k] || Number(clean[k]) === SIZE_DEFAULTS[k]) delete clean[k];
@@ -1841,15 +1859,16 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       if (actionsSlot) {
         const form = document.createElement('ha-form');
         form.hass = h;
-        form.data = { tap_action: c.tap_action, hold_action: c.hold_action };
+        form.data = { entity: c.entity, tap_action: c.tap_action, hold_action: c.hold_action };
         form.schema = [
+          { name: 'entity', selector: { entity: {} } },
           { name: 'tap_action', selector: { ui_action: {} } },
           { name: 'hold_action', selector: { ui_action: {} } }
         ];
         form.computeLabel = (s) => t(`e_${s.name}`);
         form.addEventListener('value-changed', (ev) => {
           const v = (ev.detail && ev.detail.value) || {};
-          this._emit({ ...this._config, tap_action: v.tap_action, hold_action: v.hold_action });
+          this._emit({ ...this._config, entity: v.entity, tap_action: v.tap_action, hold_action: v.hold_action });
         });
         actionsSlot.appendChild(form);
       }
