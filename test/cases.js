@@ -430,6 +430,153 @@
     }
   ];
 
+  // ---- room brightness. In the sample, four dimmable lights are on: ceiling 80, Hue Go 40,
+  // floor lamp 55, lightstrip 70 (average 61); the reading lamp, shelf spots and hallway spot are off.
+  const tileValue = (t, id) => Number(t.$(`[data-slider="${id}"]`).getAttribute('aria-valuenow'));
+  const byEntity = (calls) => calls
+    .map((c) => ({ ids: [].concat(c.data.entity_id).join(','), pct: c.data.brightness_pct }))
+    .sort((a, b) => a.ids.localeCompare(b.ids));
+  const roomDrag = async (w, t, ...xs) => {
+    const room = t.$('[data-slider="__room"]');
+    fixRect(room);
+    pointer(w, room, 'pointerdown', xs[0]);
+    for (const x of xs.slice(1)) pointer(w, room, 'pointermove', x);
+    return room;
+  };
+
+  cases.push(
+    {
+      name: 'room brightness: shows the average of the dimmable lights that are on',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        assert.equal(Number(t.$('[data-slider="__room"]').getAttribute('aria-valuenow')), 61);
+        t.done();
+      }
+    },
+    {
+      name: 'room brightness: moves every light by the same amount, live on the tiles',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const room = await roomDrag(w, t, 122, 142);
+        assert.deepEqual(
+          ['light.wohnzimmer_decke', 'light.hue_go', 'light.stehlampe', 'light.tv_lightstrip'].map((id) => tileValue(t, id)),
+          [90, 50, 65, 80], 'preview while dragging');
+        pointer(w, room, 'pointerup', 142);
+        assert.deepEqual(byEntity(t.calls), [
+          { ids: 'light.hue_go', pct: 50 },
+          { ids: 'light.stehlampe', pct: 65 },
+          { ids: 'light.tv_lightstrip', pct: 80 },
+          { ids: 'light.wohnzimmer_decke', pct: 90 }
+        ]);
+        t.done();
+      }
+    },
+    {
+      name: 'room brightness: stops at 100 %, and dragging back in the same move restores the spread',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const room = await roomDrag(w, t, 122, 200);
+        assert.equal(tileValue(t, 'light.wohnzimmer_decke'), 100);
+        assert.equal(tileValue(t, 'light.tv_lightstrip'), 100);
+        pointer(w, room, 'pointermove', 122);
+        assert.equal(tileValue(t, 'light.wohnzimmer_decke'), 80, 'back to where it started');
+        assert.equal(tileValue(t, 'light.tv_lightstrip'), 70);
+        pointer(w, room, 'pointermove', 200);
+        pointer(w, room, 'pointerup', 200);
+        assert.deepEqual(byEntity(t.calls), [
+          { ids: 'light.hue_go', pct: 79 },
+          { ids: 'light.stehlampe', pct: 94 },
+          { ids: 'light.wohnzimmer_decke,light.tv_lightstrip', pct: 100 }
+        ], 'lights at the same value share one call');
+        t.done();
+      }
+    },
+    {
+      name: 'room brightness: stops at 1 %, so no light turns off',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const room = await roomDrag(w, t, 122, 2);
+        pointer(w, room, 'pointerup', 2);
+        const goes = byEntity(t.calls);
+        assert.ok(goes.every((c) => c.pct >= 1), 'nothing below 1 %');
+        assert.ok(t.calls.every((c) => c.service === 'turn_on'), 'no turn_off');
+        assert.deepEqual(goes.find((c) => c.ids.includes('light.hue_go')).pct, 1);
+        t.done();
+      }
+    },
+    {
+      name: 'room brightness: the keyboard moves the lights relatively too',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const room = t.$('[data-slider="__room"]');
+        room.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }));
+        assert.equal(tileValue(t, 'light.hue_go'), 45);
+        await tick(w, 400);
+        assert.deepEqual(byEntity(t.calls).map((c) => c.pct), [45, 60, 75, 85]);
+        t.done();
+      }
+    },
+    {
+      name: 'room brightness: absolute mode gives every light that is on the same value',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w, { room_brightness: 'absolute' });
+        const room = await roomDrag(w, t, 122, 142);
+        assert.equal(tileValue(t, 'light.hue_go'), 40, 'no preview on the tiles');
+        pointer(w, room, 'pointerup', 142);
+        assert.equal(t.calls.length, 1);
+        assert.equal(t.calls[0].data.brightness_pct, 71);
+        assert.deepEqual([].concat(t.calls[0].data.entity_id).sort(),
+          ['light.hue_go', 'light.stehlampe', 'light.tv_lightstrip', 'light.wohnzimmer_decke']);
+        t.done();
+      }
+    },
+    {
+      name: 'room brightness: with every light off, the slider turns all of them on at that value',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        for (const id of Object.keys(t.card.hass.states).filter((i) => i.startsWith('light.'))) pushState(w, t, id, { state: 'off' });
+        await tick(w);
+        const room = await roomDrag(w, t, 60);
+        pointer(w, room, 'pointerup', 60);
+        assert.equal(t.calls.length, 1);
+        assert.equal(t.calls[0].data.brightness_pct, 30);
+        assert.equal([].concat(t.calls[0].data.entity_id).length, 7);
+        t.done();
+      }
+    },
+    {
+      name: 'room brightness: the editor offers relative and absolute, relative stays out of the YAML',
+      run: async ({ window: w, assert }) => {
+        const mock = w.createMockHass({ dataset: 'sample' });
+        const editor = w.document.createElement('hue-room-card-editor');
+        w.document.body.appendChild(editor);
+        let last = null;
+        editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
+        editor.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer' });
+        editor.hass = mock.hass();
+        await tick(w);
+        const select = () => editor.shadowRoot.querySelector('select[data-k="room_brightness"]');
+        assert.equal(select().value, 'relative');
+        select().value = 'absolute';
+        select().dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.equal(last.room_brightness, 'absolute');
+        select().value = 'relative';
+        select().dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.equal(last.room_brightness, undefined);
+        editor.remove();
+      }
+    },
+    {
+      name: 'room brightness: rejects an unknown mode',
+      run: ({ window: w, assert }) => {
+        const card = w.document.createElement('hue-room-card');
+        let message = '';
+        try { card.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer', room_brightness: 'louder' }); } catch (e) { message = e.message; }
+        assert.match(message, /room_brightness must be relative or absolute/);
+      }
+    }
+  );
+
   if (typeof module !== 'undefined' && module.exports) module.exports = cases;
   else root.HRC_TEST_CASES = cases;
 })(typeof window !== 'undefined' ? window : this);

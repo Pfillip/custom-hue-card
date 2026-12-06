@@ -97,6 +97,7 @@ Everything else is in the visual editor: pick the room, untick single entities, 
 | `names` | mapping | – | Your own display names, by entity ID |
 | `scale` | 60–140 | `85` | Size of the whole card in percent: tiles, spacing, sliders and text |
 | `font_scale` | 70–160 | `100` | Text size in percent, on top of `scale` |
+| `room_brightness` | `relative`, `absolute` | `relative` | How the room slider changes the lights, see below |
 | `columns` | 1–4 | `2` | Light tiles per row |
 | `scene_colors` | mapping | – | Your own colors for the scene circles |
 
@@ -122,6 +123,15 @@ scene_colors:
 ```
 
 </details>
+
+### Room brightness
+
+The slider in the header shows the average brightness of the dimmable lights that are on.
+
+- `relative` (default) moves every light by the same amount and keeps the spacing between them, like the Hue app: lights at 50 % and 80 % go to 60 % and 90 % when you drag the room from 65 % to 75 %. The light tiles follow while you drag. No light goes above 100 % or below 1 %, so dimming the room never turns a light off; within one drag the card counts from where you started, so dragging to the top and back brings the spacing back.
+- `absolute` sets every light that is on to the same value.
+
+With no light on, the slider turns every light of the room on at the chosen value. Lights that can only switch on and off have no brightness and are left as they are.
 
 ### Display names
 

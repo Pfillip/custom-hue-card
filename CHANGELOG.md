@@ -1,5 +1,14 @@
 # Changelog
 
+## Unveröffentlicht
+
+### Neu
+- **Relative Raumhelligkeit** (`room_brightness`, Standard `relative`): Der Raum-Slider verschiebt alle eingeschalteten dimmbaren Lampen um denselben Betrag, die Abstände zwischen ihnen bleiben wie in der Hue-App erhalten. Aus 50 % und 80 % werden 60 % und 90 %, wenn der Raum von 65 % auf 75 % gezogen wird. Die Lampen-Kacheln ziehen beim Schieben live mit. Keine Lampe geht über 100 % oder unter 1 %, Dimmen schaltet also keine Lampe aus; innerhalb einer Bewegung rechnet die Karte vom Startwert, so kommen die Abstände zurück, wenn man wieder zurückzieht. Mit `room_brightness: absolute` (im Editor unter „Darstellung“) bekommen wie bisher alle Lampen denselben Wert.
+
+### Geändert
+- Der Raum-Slider zeigt den Durchschnitt der eingeschalteten **dimmbaren** Lampen. Ein/Aus-Lampen zählten vorher mit 100 % mit und verfälschten den Wert.
+- Während Pfeiltasten einen Slider verstellen, warten Aktualisierungen aus Home Assistant wie beim Ziehen, damit die Vorschau nicht zurückspringt.
+
 ## v0.1.0
 
 Erste stabile Version. Enthält alles aus den Vorab-Versionen beta 2 bis beta 6 und die Rückmeldungen aus den Tests darin.

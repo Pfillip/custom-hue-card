@@ -57,6 +57,9 @@
       e_remove: 'Remove {name}',
       e_sections: 'Sections',
       e_columns: 'Light tiles per row',
+      e_room_brightness: 'Room brightness',
+      e_rb_relative: 'Relative: every light moves by the same amount',
+      e_rb_absolute: 'Absolute: every light gets the same value',
       e_rename: 'Change the display name of {name}',
       e_display_name: 'Display name',
       e_display_name_hint: 'Empty: the name from Home Assistant',
@@ -116,6 +119,9 @@
       e_remove: '{name} entfernen',
       e_sections: 'Bereiche der Karte',
       e_columns: 'Lampen-Kacheln pro Zeile',
+      e_room_brightness: 'Raumhelligkeit',
+      e_rb_relative: 'Relativ: alle Lampen ändern sich um denselben Betrag',
+      e_rb_absolute: 'Absolut: alle Lampen bekommen denselben Wert',
       e_rename: 'Anzeigenamen von {name} ändern',
       e_display_name: 'Anzeigename',
       e_display_name_hint: 'Leer: der Name aus Home Assistant',
@@ -381,6 +387,13 @@
     return WARM_GLOW;
   }
 
+  // Brightness in percent as the card shows it: 0 when off, 100 when on without a brightness.
+  function brightnessOf(st) {
+    if (st.state !== 'on') return 0;
+    const b = Number(st.attributes.brightness);
+    return st.attributes.brightness != null && !Number.isNaN(b) ? clamp(Math.round(b / 2.55), 1, 100) : 100;
+  }
+
   // Lights that report no color (on/off, dimmable) glow in a warm gold, like an incandescent bulb.
   const WARM_GLOW = [250, 192, 98];
   // How much white goes into a light's color: enough for dark text, little enough to keep the color.
@@ -609,6 +622,9 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       if (config.names != null && (typeof config.names !== 'object' || Array.isArray(config.names))) {
         throw new Error('names must map entity ids to names, e.g. light.desk: Desk');
       }
+      if (config.room_brightness != null && !['relative', 'absolute'].includes(config.room_brightness)) {
+        throw new Error('room_brightness must be relative or absolute');
+      }
       this._config = {
         auto_entities: true,
         show_scenes: true,
@@ -657,7 +673,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       ]);
       if (sig === this._sig) return;
       this._sig = sig;
-      if (this._drag) {
+      if (this._drag || this._keying) {
         this._pending = true;
         return;
       }
@@ -796,10 +812,9 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 
     _lightModel(id, areaName) {
       const st = this._hass.states[id];
-      const a = st.attributes;
       const on = st.state === 'on';
       const caps = lightCaps(st);
-      const bri = on ? (a.brightness != null ? Math.max(1, Math.round(a.brightness / 2.55)) : 100) : 0;
+      const bri = brightnessOf(st);
       const rgb = mixWhite(lightRgb(st), LIGHT_TINT);
       return {
         id, st, on, caps, bri, rgb,
@@ -813,7 +828,11 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
     _renderHeader(title, lights, lit, area) {
       const h = this._hass;
       const t = this._t;
-      const avg = lit.length ? Math.round(lit.reduce((s, l) => s + l.bri, 0) / lit.length) : 0;
+      // The room slider shows the average of the dimmable lights that are on (the point the
+      // relative room brightness moves from); with none dimmable, of all lights that are on.
+      const dimmed = lit.filter((l) => l.caps.dim);
+      const base = dimmed.length ? dimmed : lit;
+      const avg = base.length ? Math.round(base.reduce((s, l) => s + l.bri, 0) / base.length) : 0;
       let style = '';
       if (lit.length) {
         const cols = lit.map((l) => l.bg);
@@ -1020,6 +1039,18 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
     }
 
     _setSlider(el, pct) {
+      this._showSlider(el, pct);
+      // Relative room brightness: every light moves by the same amount, shown live on its tile.
+      if (el.dataset.slider === '__room' && this._relativeRoom()) {
+        const plan = (this._roomPlan = this._roomPlan || this._makeRoomPlan());
+        for (const l of plan.lights) {
+          const tile = this.shadowRoot.querySelector(`[data-slider="${CSS.escape(l.id)}"]`);
+          if (tile) this._showSlider(tile, clamp(l.bri + pct - plan.start, 1, 100));
+        }
+      }
+    }
+
+    _showSlider(el, pct) {
       el.setAttribute('aria-valuenow', String(pct));
       const fill = el.querySelector('.fill');
       if (fill) fill.style.width = pct + '%';
@@ -1027,22 +1058,54 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       if (label) label.textContent = pct + ' %';
     }
 
+    _relativeRoom() {
+      return this._config.room_brightness !== 'absolute';
+    }
+
+    // The dimmable lights that are on, with their brightness, when a room slider movement starts.
+    // The movement is measured from here, so dragging past 100 % and back restores the spread.
+    _makeRoomPlan() {
+      const lights = this._roomLights()
+        .map((id) => this._hass.states[id])
+        .filter((st) => st.state === 'on' && lightCaps(st).dim)
+        .map((st) => ({ id: st.entity_id, bri: brightnessOf(st) }));
+      const start = lights.length ? Math.round(lights.reduce((s, l) => s + l.bri, 0) / lights.length) : 0;
+      return { start, lights };
+    }
+
     _commitSlider(el) {
       const pct = Number(el.getAttribute('aria-valuenow'));
       const id = el.dataset.slider;
-      if (id === '__room') {
-        const ids = this._roomLights();
-        const on = ids.filter((i) => this._hass.states[i].state === 'on');
-        const target = on.length ? on : ids;
-        if (target.length) this._call('light', 'turn_on', { entity_id: target, brightness_pct: pct });
-      } else {
+      if (id !== '__room') {
         this._call('light', 'turn_on', { entity_id: id, brightness_pct: pct });
+        return;
       }
+      const plan = this._roomPlan || this._makeRoomPlan();
+      this._roomPlan = null;
+      if (this._relativeRoom() && plan.lights.length) {
+        // Lights that end up at the same value share one call.
+        const byValue = new Map();
+        for (const l of plan.lights) {
+          const value = clamp(l.bri + pct - plan.start, 1, 100);
+          if (!byValue.has(value)) byValue.set(value, []);
+          byValue.get(value).push(l.id);
+        }
+        for (const [value, ids] of byValue) {
+          this._call('light', 'turn_on', { entity_id: ids.length === 1 ? ids[0] : ids, brightness_pct: value });
+        }
+        return;
+      }
+      // Absolute, or no dimmable light on: every light (the ones on, else all) gets this value.
+      const ids = this._roomLights();
+      const on = ids.filter((i) => this._hass.states[i].state === 'on');
+      const target = on.length ? on : ids;
+      if (target.length) this._call('light', 'turn_on', { entity_id: target, brightness_pct: pct });
     }
 
     _onPointerDown(ev) {
       const el = this._sliderFrom(ev);
       if (!el || el.getAttribute('aria-disabled') === 'true' || ev.button > 0) return;
+      if (el.dataset.slider === '__room') this._roomPlan = null;
       this._drag = { el, pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY, active: ev.pointerType === 'mouse' };
       try { el.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
       if (this._drag.active) {
@@ -1074,6 +1137,7 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
         this._commitSlider(d.el);
       }
       // A cancelled drag (the page scrolled instead) shows the light's real value again.
+      if (!commit) this._roomPlan = null;
       if (this._pending || !commit) {
         this._pending = false;
         this._sig = '';
@@ -1111,9 +1175,20 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
       else if (ev.key === 'End') next = 100;
       else return;
       ev.preventDefault();
+      // Until the keys rest, updates from Home Assistant wait, like during a drag, so the
+      // preview and the value to send are not reset under the keyboard.
+      this._keying = true;
       this._setSlider(el, clamp(next, 1, 100));
       clearTimeout(this._keyTimer);
-      this._keyTimer = setTimeout(() => this._commitSlider(el), 350);
+      this._keyTimer = setTimeout(() => {
+        this._keying = false;
+        this._commitSlider(el);
+        if (this._pending) {
+          this._pending = false;
+          this._sig = '';
+          this._update();
+        }
+      }, 350);
     }
   }
 
@@ -1219,6 +1294,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (clean[k] !== false) delete clean[k];
       if (!clean.name) delete clean.name;
       if (Number(clean.columns) === 2 || !clean.columns) delete clean.columns;
+      if (clean.room_brightness !== 'absolute') delete clean.room_brightness;
       for (const k of ['scale', 'font_scale']) if (!clean[k] || Number(clean[k]) === SIZE_DEFAULTS[k]) delete clean[k];
       if (clean.names) {
         const names = {};
@@ -1241,6 +1317,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
         delete c.exclude_entities;
       } else if (k === 'auto') c.auto_entities = el.checked;
       else if (k === 'columns') c.columns = Number(el.value);
+      else if (k === 'room_brightness') c.room_brightness = el.value;
       else if (k === 'scale' || k === 'font_scale') c[k] = Number(el.value);
       else if (k === 'rename') c.names = { ...(c.names || {}), [el.dataset.id]: el.value };
       else if (k.startsWith('show_')) c[k] = el.checked;
@@ -1399,6 +1476,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
       ${range('font_scale', t('e_font_scale'), 70, 160)}
     </div>
     <p class="hint">${esc(t('e_scale_hint'))}</p>
+    <label class="f" style="margin-top:14px">${esc(t('e_room_brightness'))}
+      <select data-k="room_brightness">
+        <option value="relative" ${c.room_brightness !== 'absolute' ? 'selected' : ''}>${esc(t('e_rb_relative'))}</option>
+        <option value="absolute" ${c.room_brightness === 'absolute' ? 'selected' : ''}>${esc(t('e_rb_absolute'))}</option>
+      </select>
+    </label>
     <label class="f" style="margin-top:14px">${esc(t('e_columns'))}
       <select data-k="columns">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(c.columns || 2) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
     </label>
