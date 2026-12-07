@@ -24,6 +24,7 @@
   <button id="narrow">Schmal / Breit</button>
   <a href="?">Beispiel-Wohnzimmer</a>
   <a href="?data=ha-demo">Daten aus der HA-Demo</a>
+  <a href="?card=slider">Raum-Slider mit Popup</a>
 </div>
 <div class="wrap">
   <div class="col" id="cardcol"><hue-room-card id="card"></hue-room-card></div>
@@ -40,6 +41,13 @@
 <script src="./mock-hass.js"></script>
 <script>
 (() => {
+  const params = new URLSearchParams(location.search);
+  const slider = params.get('card') === 'slider';
+  if (slider) {
+    document.getElementById('card').replaceWith(Object.assign(document.createElement('hue-room-slider-card'), { id: 'card' }));
+    document.getElementById('editor').replaceWith(Object.assign(document.createElement('hue-room-slider-card-editor'), { id: 'editor' }));
+  }
+  const type = slider ? 'custom:hue-room-slider-card' : 'custom:hue-room-card';
   const card = document.getElementById('card');
   const editor = document.getElementById('editor');
   const yaml = document.getElementById('yaml');
@@ -54,7 +62,7 @@
       log.prepend(row);
     }
   });
-  let config = mock.config;
+  let config = slider ? { type, area: mock.config.area, popup: true } : mock.config;
   const showYaml = () => { yaml.textContent = JSON.stringify(config, null, 2); };
 
   card.setConfig(config);
@@ -62,7 +70,7 @@
   push(mock.hass());
   showYaml();
   editor.addEventListener('config-changed', (ev) => {
-    config = Object.assign({ type: 'custom:hue-room-card' }, ev.detail.config);
+    config = Object.assign({ type }, ev.detail.config);
     card.setConfig(config);
     editor.setConfig(config);
     showYaml();

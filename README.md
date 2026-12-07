@@ -103,6 +103,19 @@ tap_action:
 - Actions that need an entity (`more-info`, `toggle`) use `entity`. Without it, the card picks the room's light group (a Hue room) or, if there is none, its first light.
 - With the keyboard, the arrow keys set the brightness and Enter runs the tap action.
 
+### The room as a popup
+
+With `popup`, a tap on the room's name or icon opens the full room card in a dialog: scenes, lights, switches and sensors, all controls inline. It takes the room, entities, names, order and size from the slider card; anything under `popup` is passed on as options of the room card. In the editor, turn it on under "Room card as a popup" and pick what it shows. The bar keeps its swipe, tap and hold. The dialog closes with ✕, a tap outside it or Escape; on a phone it slides up from the bottom.
+
+```yaml
+type: custom:hue-room-slider-card
+area: living_room
+popup: true            # or room card options:
+# popup:
+#   show_sensors: false
+#   columns: 3
+```
+
 It takes `area`, `name`, `icon`, `auto_entities`, `exclude_entities`, `include_entities`, `names`, `room_brightness`, `scale` and `font_scale` like the room card, and only uses the lights.
 
 ## Options

@@ -38,6 +38,8 @@
       turn_off: 'Turn off {name}',
       brightness: 'Brightness {name}',
       toggle_room: 'Switch all lights in {name}',
+      popup_open: 'Open {name}',
+      popup_close: 'Close',
       open: 'Open {name}',
       stop: 'Stop {name}',
       close: 'Close {name}',
@@ -66,6 +68,9 @@
       e_actions: 'Actions',
       e_actions_hint: 'A swipe across the bar sets the brightness. A tap or a hold runs these actions, for example to open the room\'s own dashboard. Without a tap action, a tap sets the brightness where you tap.',
       e_actions_yaml: 'Set entity, tap_action and hold_action in the YAML editor, as for any Home Assistant card.',
+      e_popup: 'Room card as a popup',
+      e_popup_toggle: 'Open the room card on a tap on name or icon',
+      e_popup_hint: 'Shows the whole room with scenes, lights, switches and sensors. It takes the room, entities, names, order and size from this card; what it shows is set here. Anything else goes under popup: in YAML, like for the room card.',
       e_entity: 'Entity for the actions (optional, default: the room’s light group or first light)',
       e_tap_action: 'Tap action',
       e_hold_action: 'Hold action',
@@ -123,6 +128,8 @@
       turn_off: '{name} ausschalten',
       brightness: 'Helligkeit {name}',
       toggle_room: 'Alle Lichter in {name} schalten',
+      popup_open: '{name} öffnen',
+      popup_close: 'Schließen',
       open: '{name} öffnen',
       stop: '{name} stoppen',
       close: '{name} schließen',
@@ -150,6 +157,9 @@
       e_actions: 'Aktionen',
       e_actions_hint: 'Wischen über die Leiste setzt die Helligkeit. Tippen oder Gedrückthalten führt diese Aktionen aus, zum Beispiel um das Dashboard des Raums zu öffnen. Ohne Aktion beim Tippen setzt ein Tipp die Helligkeit an dieser Stelle.',
       e_actions_yaml: 'Stelle entity, tap_action und hold_action im YAML-Editor ein, wie bei jeder Home-Assistant-Karte.',
+      e_popup: 'Raumkarte als Popup',
+      e_popup_toggle: 'Raumkarte beim Tippen auf Name oder Icon öffnen',
+      e_popup_hint: 'Zeigt den ganzen Raum mit Szenen, Lichtern, Schaltern und Sensoren. Raum, Entitäten, Namen, Reihenfolge und Größe übernimmt es von dieser Karte, was es zeigt, stellst du hier ein. Alles Weitere unter popup: im YAML, wie bei der Raumkarte.',
       e_entity: 'Entität für die Aktionen (optional, sonst die Lichtgruppe oder erste Lampe des Raums)',
       e_tap_action: 'Aktion beim Tippen',
       e_hold_action: 'Aktion beim Gedrückthalten',
@@ -608,7 +618,16 @@ ha-card.slim{padding:0}
 .slim-row.lit .sub{opacity:.88}
 .slim-bar{height:30px;border-radius:10px;background:rgba(127,127,127,.2)}
 .lit .sub{color:inherit;opacity:.75}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+dialog.pop{border:0;padding:0;margin:auto;background:none;color:var(--primary-text-color);width:min(520px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+dialog.pop[open]{animation:hrc-pop .22s ease-out}
+dialog.pop::backdrop{background:rgba(0,0,0,.6)}
+dialog.pop hue-room-card{display:block}
+.pop-bar{display:flex;justify-content:flex-end;padding:0 0 8px}
+.pop-x{width:40px;height:40px;border-radius:50%;background:rgba(20,20,20,.75);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center}
+.pop-x:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@keyframes hrc-pop{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@media (max-width:600px){dialog.pop{margin:auto 0 0;width:100vw;max-height:90dvh;padding-bottom:env(safe-area-inset-bottom)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 `;
 
   // `scale` (--hrc-s) multiplies every length of the card, `font_scale` (--hrc-fs) every text size
@@ -1413,7 +1432,91 @@ ha-card.slim{padding:0}
           throw new Error(`${key} must be an action, e.g. action: navigate`);
         }
       }
+      if (config && config.popup != null && typeof config.popup !== 'boolean' && (typeof config.popup !== 'object' || Array.isArray(config.popup))) {
+        throw new Error('popup must be true or options of the room card, e.g. show_sensors: false');
+      }
       super.setConfig(config);
+      // An open popup follows the new configuration (the card editor's preview).
+      if (this._pop) {
+        const cfg = this._popupConfig();
+        if (cfg) this._pop.card.setConfig(cfg); else this._closePopup();
+      }
+    }
+
+    set hass(hass) {
+      super.hass = hass;
+      if (this._pop) this._pop.card.hass = hass;
+    }
+
+    get hass() {
+      return this._hass;
+    }
+
+    disconnectedCallback() {
+      super.disconnectedCallback();
+      this._closePopup();
+    }
+
+    // The room card in the popup: the room, entities, names, order and size of this card,
+    // and on top of them whatever `popup` sets, like any option of the room card.
+    _popupConfig() {
+      const c = this._config;
+      if (!c || !c.popup) return null;
+      const cfg = { type: 'custom:' + CARD_TAG };
+      for (const k of ['area', 'name', 'icon', 'auto_entities', 'exclude_entities', 'include_entities', 'names', 'order', 'scene_colors', 'room_brightness', 'scale', 'font_scale']) {
+        if (c[k] !== undefined) cfg[k] = c[k];
+      }
+      return c.popup === true ? cfg : { ...cfg, ...c.popup, type: cfg.type };
+    }
+
+    _openPopup() {
+      if (this._pop || !this._hass) return;
+      const cfg = this._popupConfig();
+      if (!cfg) return;
+      const t = this._t;
+      const dlg = document.createElement('dialog');
+      dlg.className = 'pop';
+      const area = areaInfo(this._hass, this._config.area);
+      dlg.setAttribute('aria-label', this._config.name || (area && area.name) || '');
+      dlg.innerHTML = `<div class="pop-bar"><button class="pop-x" aria-label="${esc(t('popup_close'))}">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 20)}</button></div>`;
+      const card = document.createElement(CARD_TAG);
+      card.setConfig(cfg);
+      dlg.appendChild(card);
+      // The room card handles its own taps and swipes; this card must not see them as well.
+      for (const type of ['click', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'keydown']) {
+        dlg.addEventListener(type, (ev) => ev.stopPropagation());
+      }
+      for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) {
+        dlg.addEventListener(type, (ev) => ev.stopPropagation(), { passive: true });
+      }
+      dlg.addEventListener('click', (ev) => {
+        // A tap on the backdrop lands on the dialog itself.
+        if (ev.target === dlg || ev.composedPath().some((n) => n.classList && n.classList.contains('pop-x'))) this._closePopup();
+      });
+      dlg.addEventListener('close', () => this._closePopup());
+      this.shadowRoot.appendChild(dlg);
+      card.hass = this._hass;
+      this._pop = { dlg, card };
+      if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    }
+
+    _closePopup() {
+      const pop = this._pop;
+      if (!pop) return;
+      this._pop = null;
+      if (pop.dlg.open && typeof pop.dlg.close === 'function') pop.dlg.close();
+      pop.dlg.remove();
+      const head = this.shadowRoot.querySelector('[data-action="popup"]');
+      if (head && this.isConnected) head.focus({ preventScroll: true });
+    }
+
+    _onClick(ev) {
+      const el = ev.composedPath().find((n) => n.dataset && n.dataset.action);
+      if (el && el.dataset.action === 'popup') {
+        this._openPopup();
+        return;
+      }
+      super._onClick(ev);
     }
 
     getCardSize() {
@@ -1440,9 +1543,11 @@ ha-card.slim{padding:0}
       const head = `<span class="slim-icon">${icon}</span><span class="txt"><span class="nm1">${esc(title)}</span><span class="sub">${esc(status)}${lit.length ? ` · <span data-bri-label="__room">${esc(briLabel)}</span>` : ''}</span></span>`;
       return `<div class="slim-row ${lit.length ? 'lit' : ''}" style="${style}">
   <div class="slim-top">
-    ${this._hasAction('tap')
-      ? `<button class="slim-head" data-action="tap" data-fk="head">${head}</button>`
-      : `<div class="slim-head">${head}</div>`}
+    ${c.popup
+      ? `<button class="slim-head" data-action="popup" data-fk="head" aria-haspopup="dialog" aria-label="${esc(t('popup_open', { name: title }))}">${head}</button>`
+      : this._hasAction('tap')
+        ? `<button class="slim-head" data-action="tap" data-fk="head">${head}</button>`
+        : `<div class="slim-head">${head}</div>`}
     <button class="switch" data-action="room" data-fk="room" aria-pressed="${lit.length > 0}" aria-label="${esc(t('toggle_room', { name: title }))}"><span></span></button>
   </div>
   <div class="slider slim-bar" data-slider="__room" data-fk="s-__room" role="slider" tabindex="0" aria-label="${esc(t('room_brightness_of', { name: title }))}"${hint} aria-valuemin="1" aria-valuemax="100" aria-valuenow="${avg}">
@@ -1579,6 +1684,12 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       if (!clean.name) delete clean.name;
       if (!clean.entity) delete clean.entity;
       if (!clean.icon) delete clean.icon;
+      if (clean.popup && typeof clean.popup === 'object') {
+        const p = { ...clean.popup };
+        for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (p[k] !== false) delete p[k];
+        if (Number(p.columns) === 2 || !p.columns) delete p.columns;
+        clean.popup = Object.keys(p).length ? p : true;
+      } else if (!clean.popup) delete clean.popup;
       if (Number(clean.columns) === 2 || !clean.columns) delete clean.columns;
       if (clean.room_brightness !== 'absolute') delete clean.room_brightness;
       for (const k of ['scale', 'font_scale']) if (!clean[k] || Number(clean[k]) === SIZE_DEFAULTS[k]) delete clean[k];
@@ -1621,6 +1732,14 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
         c.scene_colors = { ...(c.scene_colors || {}), [el.dataset.id]: list };
       }
       else if (k.startsWith('show_')) c[k] = el.checked;
+      else if (k === 'popup') {
+        if (el.checked) c.popup = c.popup || true; else delete c.popup;
+      } else if (k.startsWith('popup_')) {
+        const opt = { ...(c.popup && typeof c.popup === 'object' ? c.popup : {}) };
+        const key = k.slice(6);
+        opt[key] = key === 'columns' ? Number(el.value) : el.checked;
+        c.popup = opt;
+      }
       else if (k === 'entity') {
         const id = el.dataset.id;
         const ex = new Set(c.exclude_entities || []);
@@ -1813,6 +1932,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
         ? '<div data-picker></div>'
         : `<div class="add"><input type="text" list="hrc-ents" data-k="add_input" placeholder="${esc(t('e_add_placeholder'))}" aria-label="${esc(t('e_include'))}"><datalist id="hrc-ents">${options}</datalist><button data-act="add">${esc(t('e_add'))}</button></div>`;
 
+      const popOpt = c.popup && typeof c.popup === 'object' ? c.popup : {};
       const showBox = (k, label) => `<label><input type="checkbox" data-k="${k}" ${c[k] !== false ? 'checked' : ''}>${esc(label)}</label>`;
 
       this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>
@@ -1846,6 +1966,19 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
     <h3>${esc(t('e_actions'))}</h3>
     <p class="hint">${esc(t('e_actions_hint'))}</p>
     ${customElements.get('ha-form') ? '<div data-actions style="margin-top:10px"></div>' : `<p class="hint">${esc(t('e_actions_yaml'))}</p>`}
+  </section>
+  <section>
+    <h3>${esc(t('e_popup'))}</h3>
+    <label class="box" style="margin-top:10px">
+      <span class="t"><b>${esc(t('e_popup_toggle'))}</b><small>${esc(t('e_popup_hint'))}</small></span>
+      <input type="checkbox" data-k="popup" ${c.popup ? 'checked' : ''}>
+    </label>
+    ${c.popup ? `<div class="checks" style="margin-top:10px">
+      ${['show_scenes', 'show_lights', 'show_devices', 'show_sensors'].map((k) => `<label><input type="checkbox" data-k="popup_${k}" ${popOpt[k] !== false ? 'checked' : ''}>${esc(t(k.slice(5)))}</label>`).join('')}
+    </div>
+    <label class="f" style="margin-top:14px">${esc(t('e_columns'))}
+      <select data-k="popup_columns">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(popOpt.columns || 2) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    </label>` : ''}
   </section>` : `<section>
     <h3>${esc(t('e_sections'))}</h3>
     <div class="checks" style="margin-top:10px">

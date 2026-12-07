@@ -913,6 +913,82 @@
       }
     },
     {
+      name: 'popup: a tap on the name opens the room card, configured like this card plus popup options',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, { names: { 'light.leselampe': 'Lesen' }, scale: 90, tap_action: { action: 'navigate', navigation_path: '/x' }, popup: { show_sensors: false } });
+        const head = t.$('.slim-head');
+        assert.equal(head.dataset.action, 'popup', 'the name opens the popup, not the tap action');
+        assert.equal(head.getAttribute('aria-haspopup'), 'dialog');
+        head.click();
+        await tick(w);
+        const dlg = t.$('dialog.pop');
+        assert.ok(dlg && dlg.open, 'dialog is open');
+        const inner = dlg.querySelector('hue-room-card');
+        assert.deepEqual(JSON.parse(JSON.stringify(inner._config)), {
+          auto_entities: true, show_scenes: true, show_lights: true, show_devices: true, show_sensors: false, columns: 2,
+          type: 'custom:hue-room-card', area: 'wohnzimmer', names: { 'light.leselampe': 'Lesen' }, scale: 90
+        });
+        assert.equal(t.actions.length, 0, 'no tap action');
+        assert.ok(inner.shadowRoot.querySelector('.tile'), 'the room card is drawn');
+        assert.equal(inner.shadowRoot.querySelectorAll('.sensor').length, 0, 'sensors hidden as set');
+        t.done();
+      }
+    },
+    {
+      name: 'popup: taps in the room card reach only the room card, the close button closes it',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w, { popup: true });
+        t.$('.slim-head').click();
+        await tick(w);
+        const dlg = t.$('dialog.pop');
+        const inner = dlg.querySelector('hue-room-card');
+        inner.shadowRoot.querySelector('[data-action="toggle"]').click();
+        assert.equal(t.calls.length, 1, 'one service call, not two');
+        inner.shadowRoot.querySelector('[data-action="room"]').click();
+        assert.equal(t.calls.length, 2);
+        t.card.hass = Object.assign({}, t.card.hass);
+        assert.equal(inner.hass, t.card.hass, 'the popup gets every hass update');
+        dlg.querySelector('.pop-x').click();
+        assert.equal(t.$('dialog.pop'), null, 'closed');
+        t.done();
+      }
+    },
+    {
+      name: 'popup: without it the name stays as before; popup must be true or options',
+      run: async ({ window: w, assert }) => {
+        const t = await mountSlider(w);
+        assert.equal(t.$('.slim-head').localName, 'div');
+        t.done();
+        const card = w.document.createElement('hue-room-slider-card');
+        let message = '';
+        try { card.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer', popup: 'yes' }); } catch (e) { message = e.message; }
+        assert.match(message, /popup must be true or options/);
+      }
+    },
+    {
+      name: 'popup: the editor turns it on and off and keeps defaults out of the YAML',
+      run: async ({ window: w, assert }) => {
+        const editor = w.document.createElement('hue-room-slider-card-editor');
+        w.document.body.appendChild(editor);
+        let last = null;
+        editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
+        editor.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' });
+        editor.hass = w.createMockHass({ dataset: 'sample' }).hass();
+        await tick(w);
+        const $ = (s) => editor.shadowRoot.querySelector(s);
+        assert.equal($('[data-k="popup_show_sensors"]'), null, 'options only when on');
+        $('[data-k="popup"]').click();
+        assert.equal(last.popup, true);
+        $('[data-k="popup_show_sensors"]').click();
+        assert.deepEqual(last.popup, { show_sensors: false });
+        $('[data-k="popup_show_sensors"]').click();
+        assert.equal(last.popup, true, 'back to the defaults');
+        $('[data-k="popup"]').click();
+        assert.equal(last.popup, undefined);
+        editor.remove();
+      }
+    },
+    {
       name: 'room slider card: rejects an entity that is no entity id',
       run: ({ window: w, assert }) => {
         const card = w.document.createElement('hue-room-slider-card');
