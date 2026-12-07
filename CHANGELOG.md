@@ -1,5 +1,10 @@
 # Changelog
 
+## Unveröffentlicht
+
+### Neu
+- **Eigenes Icon** (`icon`) für die Raumkarte und die Raum-Slider-Karte, im Editor mit der Icon-Auswahl von Home Assistant direkt unter dem Titel. Praktisch für Karten ohne Raum, deren Lampen von Hand eingebunden sind. Leer bleibt das Icon des Raums.
+
 ## v0.2.0
 
 Enthält alles aus den Vorab-Versionen von v0.2.0 und die Rückmeldungen aus den Tests darin.

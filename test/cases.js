@@ -866,6 +866,53 @@
       }
     },
     {
+      name: 'icon: set on the card, it replaces the room icon in both cards',
+      run: async ({ window: w, assert }) => {
+        if (!w.customElements.get('ha-icon')) w.customElements.define('ha-icon', class extends w.HTMLElement {});
+        let t = await mountSlider(w);
+        assert.ok(!t.$('.slim-icon ha-icon') && t.$('.slim-icon svg'), 'no icon set, no area icon: our own room icon');
+        t.done();
+        t = await mountSlider(w, { area: '', auto_entities: false, include_entities: ['light.stehlampe'], name: 'Vorgarten', icon: 'mdi:tree' });
+        assert.equal(t.$('.slim-icon ha-icon').getAttribute('icon'), 'mdi:tree', 'without a room too');
+        t.done();
+        const r = await mount(w, { icon: 'mdi:sofa' });
+        assert.equal(r.sr.querySelector('.ricon ha-icon').getAttribute('icon'), 'mdi:sofa');
+        r.card.remove();
+      }
+    },
+    {
+      name: 'icon: rejects anything that is no icon name',
+      run: ({ window: w, assert }) => {
+        for (const tag of ['hue-room-card', 'hue-room-slider-card']) {
+          const card = w.document.createElement(tag);
+          let message = '';
+          try { card.setConfig({ type: `custom:${tag}`, area: 'wohnzimmer', icon: '"><img src=x>' }); } catch (e) { message = e.message; }
+          assert.match(message, /icon must be an icon name/, tag);
+        }
+      }
+    },
+    {
+      name: 'icon: the editor sets it and drops it again when emptied',
+      run: async ({ window: w, assert }) => {
+        if (w.customElements.get('ha-form')) return; // the text field is the fallback without Home Assistant's form
+        const editor = w.document.createElement('hue-room-slider-card-editor');
+        w.document.body.appendChild(editor);
+        let last = null;
+        editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
+        editor.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' });
+        editor.hass = w.createMockHass({ dataset: 'sample' }).hass();
+        await tick(w);
+        const field = () => editor.shadowRoot.querySelector('input[data-k="icon"]');
+        field().value = 'mdi:tree';
+        field().dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.equal(last.icon, 'mdi:tree');
+        field().value = '';
+        field().dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.equal(last.icon, undefined);
+        editor.remove();
+      }
+    },
+    {
       name: 'room slider card: rejects an entity that is no entity id',
       run: ({ window: w, assert }) => {
         const card = w.document.createElement('hue-room-slider-card');

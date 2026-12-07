@@ -103,7 +103,7 @@ tap_action:
 - Actions that need an entity (`more-info`, `toggle`) use `entity`. Without it, the card picks the room's light group (a Hue room) or, if there is none, its first light.
 - With the keyboard, the arrow keys set the brightness and Enter runs the tap action.
 
-It takes `area`, `name`, `auto_entities`, `exclude_entities`, `include_entities`, `names`, `room_brightness`, `scale` and `font_scale` like the room card, and only uses the lights.
+It takes `area`, `name`, `icon`, `auto_entities`, `exclude_entities`, `include_entities`, `names`, `room_brightness`, `scale` and `font_scale` like the room card, and only uses the lights.
 
 ## Options
 
@@ -111,6 +111,7 @@ It takes `area`, `name`, `auto_entities`, `exclude_entities`, `include_entities`
 |---|---|---|---|
 | `area` | text | – | ID of the Home Assistant area (room) |
 | `name` | text | name of the room | Your own title for the card |
+| `icon` | icon | icon of the room | Your own icon for the room, e.g. `mdi:sofa`. In the editor with Home Assistant's icon picker; handy for a card without a room |
 | `auto_entities` | boolean | `true` | Load the entities of the room automatically |
 | `exclude_entities` | list | – | Entities of the room the card leaves out |
 | `include_entities` | list | – | Extra entities, for example from other rooms |

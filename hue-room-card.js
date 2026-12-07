@@ -47,6 +47,8 @@
       // editor
       e_name: 'Title',
       e_name_hint: 'Empty: the room name',
+      e_icon: 'Icon',
+      e_icon_hint: 'Empty: the room’s icon',
       e_area: 'Room (Home Assistant area)',
       e_area_none: 'No room',
       e_auto: 'Load entities automatically',
@@ -129,6 +131,8 @@
       empty: 'In diesem Raum wurden keine Entitäten gefunden.',
       e_name: 'Titel',
       e_name_hint: 'Leer: der Name des Raums',
+      e_icon: 'Icon',
+      e_icon_hint: 'Leer: das Icon des Raums',
       e_area: 'Raum (Bereich aus Home Assistant)',
       e_area_none: 'Kein Raum',
       e_auto: 'Entitäten automatisch laden',
@@ -701,6 +705,9 @@ ha-card.slim{padding:0}
       if (config.names != null && (typeof config.names !== 'object' || Array.isArray(config.names))) {
         throw new Error('names must map entity ids to names, e.g. light.desk: Desk');
       }
+      if (config.icon != null && (typeof config.icon !== 'string' || !/^[a-z0-9_-]+:[a-z0-9_-]+$/.test(config.icon))) {
+        throw new Error('icon must be an icon name, e.g. mdi:sofa');
+      }
       if (config.room_brightness != null && !['relative', 'absolute'].includes(config.room_brightness)) {
         throw new Error('room_brightness must be relative or absolute');
       }
@@ -946,8 +953,7 @@ ha-card.slim{padding:0}
       const status = lights.length
         ? (lit.length ? t('lights_on', { n: lit.length, total: lights.length }) : t('all_off'))
         : '';
-      const icon = area && area.icon && customElements.get('ha-icon')
-        ? `<ha-icon icon="${esc(area.icon)}"></ha-icon>` : svg(ICONS.room);
+      const icon = this._roomIcon(area, 24);
       return { avg, style, status, icon, briLabel: lit.length ? avg + ' %' : t('off') };
     }
 
@@ -1093,6 +1099,15 @@ ha-card.slim{padding:0}
     _call(domain, service, data) {
       this.dispatchEvent(new CustomEvent('haptic', { detail: 'light', bubbles: true, composed: true }));
       return this._hass.callService(domain, service, data);
+    }
+
+    // The room's icon: `icon` from the card, else the area's icon, else our own room icon.
+    _roomIcon(area, size) {
+      const name = this._config.icon || (area && area.icon);
+      if (name && customElements.get('ha-icon')) {
+        return `<ha-icon icon="${esc(name)}" style="--mdc-icon-size:calc(${size}px * var(--hrc-s, 1))"></ha-icon>`;
+      }
+      return svg(ICONS.room, size);
     }
 
     _roomLights() {
@@ -1418,9 +1433,7 @@ ha-card.slim{padding:0}
       if (!lights.length) return `<div class="msg">${esc(t('empty'))}</div>`;
       const lit = lights.filter((l) => l.on);
       const { avg, style, status, briLabel } = this._roomSummary(lights, lit, area);
-      const icon = area && area.icon && customElements.get('ha-icon')
-        ? `<ha-icon icon="${esc(area.icon)}" style="--mdc-icon-size:calc(34px * var(--hrc-s, 1))"></ha-icon>`
-        : svg(ICONS.room, 34);
+      const icon = this._roomIcon(area, 34);
       const hint = this._hasAction('tap') ? ` aria-description="${esc(t('slider_tap_hint'))}"` : '';
       // Two rows, like the Hue app's room: icon, name and status with the room switch, and below
       // them the brightness bar across the full width. With a tap action, the name runs it too.
@@ -1565,6 +1578,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (clean[k] !== false) delete clean[k];
       if (!clean.name) delete clean.name;
       if (!clean.entity) delete clean.entity;
+      if (!clean.icon) delete clean.icon;
       if (Number(clean.columns) === 2 || !clean.columns) delete clean.columns;
       if (clean.room_brightness !== 'absolute') delete clean.room_brightness;
       for (const k of ['scale', 'font_scale']) if (!clean[k] || Number(clean[k]) === SIZE_DEFAULTS[k]) delete clean[k];
@@ -1592,6 +1606,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       if (!k || k === 'add_input') return;
       const c = { ...this._config };
       if (k === 'name') c.name = el.value.trim();
+      else if (k === 'icon') c.icon = el.value.trim();
       else if (k === 'area') {
         c.area = el.value;
         delete c.exclude_entities;
@@ -1805,6 +1820,9 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
   <label class="f">${esc(t('e_name'))}
     <input type="text" data-k="name" value="${esc(c.name || '')}" placeholder="${esc((area && area.name) || t('e_name_hint'))}">
   </label>
+  ${customElements.get('ha-form') ? '<div data-icon></div>' : `<label class="f">${esc(t('e_icon'))}
+    <input type="text" data-k="icon" value="${esc(c.icon || '')}" placeholder="${esc((area && area.icon) || 'mdi:sofa')}">
+  </label>`}
   <label class="f">${esc(t('e_area'))}
     <select data-k="area">
       <option value="" ${!c.area ? 'selected' : ''}>${esc(t('e_area_none'))}</option>
@@ -1853,6 +1871,22 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
     </label>`}
   </section>
 </div>`;
+
+      // The icon uses Home Assistant's own icon picker, through ha-form's icon selector.
+      const iconSlot = this.shadowRoot.querySelector('[data-icon]');
+      if (iconSlot) {
+        const form = document.createElement('ha-form');
+        form.hass = h;
+        form.data = { icon: c.icon };
+        form.schema = [{ name: 'icon', selector: { icon: area && area.icon ? { placeholder: area.icon } : {} } }];
+        form.computeLabel = () => t('e_icon');
+        form.computeHelper = () => t('e_icon_hint');
+        form.addEventListener('value-changed', (ev) => {
+          const v = (ev.detail && ev.detail.value) || {};
+          this._emit({ ...this._config, icon: v.icon });
+        });
+        iconSlot.appendChild(form);
+      }
 
       // Tap and hold use Home Assistant's own action editor, the one its built-in cards use.
       const actionsSlot = this.shadowRoot.querySelector('[data-actions]');
