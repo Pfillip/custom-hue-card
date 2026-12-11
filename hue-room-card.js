@@ -662,7 +662,9 @@ dialog.pop hue-room-card{display:block}
         parent.replaceChild(node, old);
       } else if (old.nodeType === Node.ELEMENT_NODE) {
         morphAttributes(old, node);
-        morphChildren(old, node);
+        // A slot marked data-keep holds elements made in code (Home Assistant's forms and
+        // pickers): they stay as they are.
+        if (!old.hasAttribute('data-keep')) morphChildren(old, node);
       } else if (old.nodeValue !== node.nodeValue) {
         old.nodeValue = node.nodeValue;
       }
@@ -676,6 +678,16 @@ dialog.pop hue-room-card{display:block}
       if (!next.hasAttribute(name)) old.removeAttribute(name);
     }
     for (const { name, value } of Array.from(next.attributes)) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+    // Once a field was used, its value and checked state no longer follow the attributes.
+    if (old.tagName === 'INPUT') {
+      if (old.type === 'checkbox') old.checked = next.hasAttribute('checked');
+      else {
+        const v = next.getAttribute('value') || '';
+        if (old.value !== v && old !== old.getRootNode().activeElement) old.value = v;
+      }
+    } else if (old.tagName === 'OPTION') {
+      old.selected = next.hasAttribute('selected');
+    }
   }
 
   // ---------------------------------------------------------------- the card
@@ -1662,7 +1674,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
         this._render();
         this._loadPicker();
       }
-      if (this._picker) this._picker.hass = hass;
+      for (const el of [this._picker, this._iconForm, this._actionsForm]) if (el) el.hass = hass;
     }
 
     // HA loads its entity picker lazily; borrowing the entities card editor makes it available.
@@ -1929,18 +1941,20 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       const options = Object.keys(h.states).filter((id) => classify(id)).sort()
         .map((id) => `<option value="${esc(id)}">${esc(nameOf(h, id))}</option>`).join('');
       const adder = usePicker
-        ? '<div data-picker></div>'
+        ? '<div data-picker data-keep></div>'
         : `<div class="add"><input type="text" list="hrc-ents" data-k="add_input" placeholder="${esc(t('e_add_placeholder'))}" aria-label="${esc(t('e_include'))}"><datalist id="hrc-ents">${options}</datalist><button data-act="add">${esc(t('e_add'))}</button></div>`;
 
       const popOpt = c.popup && typeof c.popup === 'object' ? c.popup : {};
       const showBox = (k, label) => `<label><input type="checkbox" data-k="${k}" ${c[k] !== false ? 'checked' : ''}>${esc(label)}</label>`;
 
-      this.shadowRoot.innerHTML = `<style>${EDITOR_CSS}</style>
+      // Updated in place, like the card: rebuilding the whole editor on every change let it
+      // collapse for a moment while Home Assistant's forms drew again, and iOS jumped to the top.
+      morph(this.shadowRoot, `<style>${EDITOR_CSS}</style>
 <div class="ed">
   <label class="f">${esc(t('e_name'))}
     <input type="text" data-k="name" value="${esc(c.name || '')}" placeholder="${esc((area && area.name) || t('e_name_hint'))}">
   </label>
-  ${customElements.get('ha-form') ? '<div data-icon></div>' : `<label class="f">${esc(t('e_icon'))}
+  ${customElements.get('ha-form') ? '<div data-icon data-keep></div>' : `<label class="f">${esc(t('e_icon'))}
     <input type="text" data-k="icon" value="${esc(c.icon || '')}" placeholder="${esc((area && area.icon) || 'mdi:sofa')}">
   </label>`}
   <label class="f">${esc(t('e_area'))}
@@ -1965,7 +1979,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
   ${this._slim ? `<section>
     <h3>${esc(t('e_actions'))}</h3>
     <p class="hint">${esc(t('e_actions_hint'))}</p>
-    ${customElements.get('ha-form') ? '<div data-actions style="margin-top:10px"></div>' : `<p class="hint">${esc(t('e_actions_yaml'))}</p>`}
+    ${customElements.get('ha-form') ? '<div data-actions data-keep style="margin-top:10px"></div>' : `<p class="hint">${esc(t('e_actions_yaml'))}</p>`}
   </section>
   <section>
     <h3>${esc(t('e_popup'))}</h3>
@@ -2003,55 +2017,66 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       <select data-k="columns">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(c.columns || 2) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
     </label>`}
   </section>
-</div>`;
+</div>`);
+
+      // Home Assistant's forms and picker are made once and then only updated: made anew on each
+      // change they draw from scratch, which shifts the page.
+      const keep = (sel, key, tag, init) => {
+        const slot = this.shadowRoot.querySelector(sel);
+        if (!slot) { this[key] = null; return null; }
+        let el = this[key];
+        if (!el) { el = document.createElement(tag); init(el); this[key] = el; }
+        if (el.parentNode !== slot) slot.appendChild(el);
+        el.hass = h;
+        return el;
+      };
+      const setSchema = (form, schema) => {
+        const s = JSON.stringify(schema);
+        if (form._schemaKey !== s) { form._schemaKey = s; form.schema = schema; }
+      };
 
       // The icon uses Home Assistant's own icon picker, through ha-form's icon selector.
-      const iconSlot = this.shadowRoot.querySelector('[data-icon]');
-      if (iconSlot) {
-        const form = document.createElement('ha-form');
-        form.hass = h;
-        form.data = { icon: c.icon };
-        form.schema = [{ name: 'icon', selector: { icon: area && area.icon ? { placeholder: area.icon } : {} } }];
-        form.computeLabel = () => t('e_icon');
-        form.computeHelper = () => t('e_icon_hint');
+      const iconForm = keep('[data-icon]', '_iconForm', 'ha-form', (form) => {
         form.addEventListener('value-changed', (ev) => {
           const v = (ev.detail && ev.detail.value) || {};
           this._emit({ ...this._config, icon: v.icon });
         });
-        iconSlot.appendChild(form);
+      });
+      if (iconForm) {
+        iconForm.computeLabel = () => t('e_icon');
+        iconForm.computeHelper = () => t('e_icon_hint');
+        setSchema(iconForm, [{ name: 'icon', selector: { icon: area && area.icon ? { placeholder: area.icon } : {} } }]);
+        iconForm.data = { icon: c.icon };
       }
 
       // Tap and hold use Home Assistant's own action editor, the one its built-in cards use.
-      const actionsSlot = this.shadowRoot.querySelector('[data-actions]');
-      if (actionsSlot) {
-        const form = document.createElement('ha-form');
-        form.hass = h;
-        form.data = { entity: c.entity, tap_action: c.tap_action, hold_action: c.hold_action };
-        form.schema = [
-          { name: 'entity', selector: { entity: {} } },
-          { name: 'tap_action', selector: { ui_action: {} } },
-          { name: 'hold_action', selector: { ui_action: {} } }
-        ];
-        form.computeLabel = (s) => t(`e_${s.name}`);
+      const actionsForm = keep('[data-actions]', '_actionsForm', 'ha-form', (form) => {
         form.addEventListener('value-changed', (ev) => {
           const v = (ev.detail && ev.detail.value) || {};
           this._emit({ ...this._config, entity: v.entity, tap_action: v.tap_action, hold_action: v.hold_action });
         });
-        actionsSlot.appendChild(form);
+      });
+      if (actionsForm) {
+        actionsForm.computeLabel = (s) => t(`e_${s.name}`);
+        setSchema(actionsForm, [
+          { name: 'entity', selector: { entity: {} } },
+          { name: 'tap_action', selector: { ui_action: {} } },
+          { name: 'hold_action', selector: { ui_action: {} } }
+        ]);
+        actionsForm.data = { entity: c.entity, tap_action: c.tap_action, hold_action: c.hold_action };
       }
 
-      if (usePicker) {
-        const slot = this.shadowRoot.querySelector('[data-picker]');
-        const picker = document.createElement('ha-entity-picker');
-        picker.hass = h;
+      const picker = usePicker ? keep('[data-picker]', '_picker', 'ha-entity-picker', (p) => {
+        p.addEventListener('value-changed', (ev) => {
+          const v = ev.detail && ev.detail.value;
+          if (!v) return;
+          this._addInclude(v);
+          p.value = '';
+        });
+      }) : null;
+      if (picker) {
         picker.label = t('e_add');
         picker.includeDomains = this._slim ? ['light'] : Object.keys(SECTION_BY_DOMAIN);
-        picker.addEventListener('value-changed', (ev) => {
-          const v = ev.detail && ev.detail.value;
-          if (v) this._addInclude(v);
-        });
-        slot.appendChild(picker);
-        this._picker = picker;
       } else {
         this._picker = null;
       }

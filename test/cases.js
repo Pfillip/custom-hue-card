@@ -989,6 +989,33 @@
       }
     },
     {
+      name: 'editor: a change updates the editor in place instead of rebuilding it',
+      run: async ({ window: w, assert }) => {
+        const editor = w.document.createElement('hue-room-slider-card-editor');
+        w.document.body.appendChild(editor);
+        editor.addEventListener('config-changed', (ev) => editor.setConfig(ev.detail.config));
+        editor.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' });
+        editor.hass = w.createMockHass({ dataset: 'sample' }).hass();
+        await tick(w);
+        const $ = (s) => editor.shadowRoot.querySelector(s);
+        const name = $('input[data-k="name"]');
+        const area = $('select[data-k="area"]');
+        $('[data-k="popup"]').click();
+        assert.ok($('[data-k="popup_show_sensors"]'), 'popup options appeared');
+        const range = $('input[data-k="scale"]');
+        range.value = '100';
+        range.dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.equal($('input[data-k="name"]'), name, 'same name field');
+        assert.equal($('select[data-k="area"]'), area, 'same room select');
+        assert.equal($('input[data-k="scale"]'), range, 'same size slider');
+        assert.equal(range.value, '100');
+        $('[data-k="popup"]').click();
+        assert.equal($('[data-k="popup_show_sensors"]'), null, 'popup options gone again');
+        assert.equal($('[data-k="popup"]').checked, false);
+        editor.remove();
+      }
+    },
+    {
       name: 'room slider card: rejects an entity that is no entity id',
       run: ({ window: w, assert }) => {
         const card = w.document.createElement('hue-room-slider-card');
