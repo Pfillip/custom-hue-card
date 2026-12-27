@@ -866,6 +866,93 @@
       }
     },
     {
+      name: 'effects: only on lights that report them, the running one shows on the closed tile',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const lamp = 'light.stehlampe';
+        const open = async (id) => { t.$(`[data-action="expand"][data-id="${id}"]`).click(); await tick(w); };
+        await open('light.hue_go');
+        assert.equal(t.tile('light.hue_go').querySelector('.fxs, .fxsel'), null, 'no effects reported, none shown');
+        await open(lamp);
+        const buttons = () => Array.from(t.tile(lamp).querySelectorAll('[data-action="effect"]'));
+        assert.deepEqual(buttons().map((b) => b.textContent), ['Aus', 'Kerze', 'Funkeln', 'Glitzern', 'Sonnenaufgang', 'Sonnenuntergang']);
+        const pressed = () => buttons().filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.effect);
+        assert.deepEqual(pressed(), ['off']);
+        buttons()[0].click();
+        assert.equal(t.calls.length, 0, 'off without a running effect sends nothing');
+        buttons()[1].click();
+        await tick(w);
+        assert.deepEqual(t.calls[0], { domain: 'light', service: 'turn_on', data: { entity_id: lamp, effect: 'candle' } });
+        assert.deepEqual(pressed(), ['candle']);
+        await open(lamp);
+        assert.match(t.tile(lamp).querySelector('.row-sub').textContent, /55 %\s*· Kerze/);
+        await open(lamp);
+        buttons()[0].click();
+        await tick(w);
+        assert.equal(t.calls[1].data.effect, 'off');
+        assert.equal(t.tile(lamp).querySelector('.fxnow'), null);
+        t.done();
+      }
+    },
+    {
+      name: 'effects: "off" does not turn on a light that is off, an effect does',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const lamp = 'light.stehlampe';
+        t.tile(lamp).querySelector('[data-action="toggle"]').click();
+        await tick(w);
+        t.$(`[data-action="expand"][data-id="${lamp}"]`).click();
+        await tick(w);
+        const btn = (e) => t.tile(lamp).querySelector(`[data-effect="${e}"]`);
+        assert.ok(btn('off').disabled);
+        t.card._setEffect(lamp, 'off');
+        assert.equal(t.calls.length, 1, 'only the switching off');
+        btn('sunset').click();
+        assert.deepEqual(t.calls[1].data, { entity_id: lamp, effect: 'sunset' });
+        t.done();
+      }
+    },
+    {
+      name: 'effects: a long list is a select, its names are escaped, a dim-only light opens for it',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w);
+        const lamp = 'light.leselampe';
+        const h = t.card.hass;
+        const st = JSON.parse(JSON.stringify(h.states[lamp]));
+        st.state = 'on';
+        st.last_updated = 'fx';
+        const list = ['Solid', '<img src=x>'].concat(Array.from({ length: 30 }, (_, i) => `Effect ${i}`));
+        Object.assign(st.attributes, { brightness: 128, effect: 'Solid', effect_list: list });
+        t.card.hass = Object.assign({}, h, { states: Object.assign({}, h.states, { [lamp]: st }) });
+        await tick(w);
+        assert.equal(t.tile(lamp).querySelector('.fxnow'), null, 'Solid is no effect worth naming');
+        t.$(`[data-action="expand"][data-id="${lamp}"]`).click();
+        await tick(w);
+        const sel = t.tile(lamp).querySelector('select.fxsel');
+        assert.equal(sel.options.length, 32);
+        assert.equal(sel.value, 'Solid');
+        assert.equal(t.tile(lamp).querySelector('img'), null);
+        sel.value = 'Effect 7';
+        sel.dispatchEvent(new w.Event('change', { bubbles: true }));
+        assert.deepEqual(t.calls[0].data, { entity_id: lamp, effect: 'Effect 7' });
+        t.done();
+      }
+    },
+    {
+      name: 'effects: show_effects: false hides them, also on the tile',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w, { show_effects: false });
+        const lamp = 'light.stehlampe';
+        t.card._setEffect(lamp, 'candle');
+        await tick(w);
+        assert.equal(t.tile(lamp).querySelector('.fxnow'), null);
+        t.$(`[data-action="expand"][data-id="${lamp}"]`).click();
+        await tick(w);
+        assert.equal(t.$('.fxs'), null);
+        t.done();
+      }
+    },
+    {
       name: 'icon: set on the card, it replaces the room icon in both cards',
       run: async ({ window: w, assert }) => {
         if (!w.customElements.get('ha-icon')) w.customElements.define('ha-icon', class extends w.HTMLElement {});
@@ -925,7 +1012,7 @@
         assert.ok(dlg && dlg.open, 'dialog is open');
         const inner = dlg.querySelector('hue-room-card');
         assert.deepEqual(JSON.parse(JSON.stringify(inner._config)), {
-          auto_entities: true, show_scenes: true, show_lights: true, show_devices: true, show_sensors: false, columns: 2,
+          auto_entities: true, show_scenes: true, show_lights: true, show_devices: true, show_sensors: false, show_effects: true, columns: 2,
           type: 'custom:hue-room-card', area: 'wohnzimmer', names: { 'light.leselampe': 'Lesen' }, scale: 90
         });
         assert.equal(t.actions.length, 0, 'no tap action');

@@ -31,6 +31,9 @@
       on: 'On',
       unavailable: 'Unavailable',
       whites: 'Whites',
+      effects: 'Effects',
+      effect_of: 'Effect of {name}',
+      effect_none: 'No effect',
       colors: 'Colors',
       turn_on: 'Turn on {name}',
       bar_on: 'Turn on',
@@ -121,6 +124,9 @@
       on: 'An',
       unavailable: 'Nicht verfügbar',
       whites: 'Weißtöne',
+      effects: 'Effekte',
+      effect_of: 'Effekt von {name}',
+      effect_none: 'Kein Effekt',
       colors: 'Farben',
       turn_on: '{name} einschalten',
       bar_on: 'Einschalten',
@@ -278,6 +284,7 @@
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     plug: '<path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/>',
     fan: '<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7s2 4-2 7M14 12c4 0 7 1 7 4s-4 2-7-2M12 14c0 4-1 7-4 7s-2-4 2-7M10 12c-4 0-7-1-7-4s4-2 7 2"/>',
+    effect: '<path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
     toggle: '<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/>',
     shutter: '<path d="M4 4h16v16H4zM4 9h16M4 14h16"/>',
     up: '<path d="M6 15l6-6 6 6"/>',
@@ -443,6 +450,38 @@
     };
   }
 
+  // ---------------------------------------------------------------- light effects
+
+  // "No effect" goes by different names: Hue reports off, ESPHome None, WLED Solid.
+  const FX_OFF = /^(off|none)$/i;
+  const FX_IDLE = /^(off|none|solid)$/i;
+  // Up to this many effects are buttons; WLED and others report over a hundred, which go in a list.
+  const FX_BUTTONS = 13;
+  // The icons Home Assistant itself uses for the Hue effects.
+  const FX_ICONS = Object.assign(Object.create(null), {
+    off: 'mdi:star-off', none: 'mdi:star-off',
+    candle: 'mdi:candle', cosmos: 'mdi:star-shooting', enchant: 'mdi:magic-staff', fire: 'mdi:fire',
+    glisten: 'mdi:creation', opal: 'mdi:diamond-stone', prism: 'mdi:triangle-outline', sparkle: 'mdi:shimmer',
+    sunbeam: 'mdi:spotlight-beam', sunrise: 'mdi:weather-sunset-up', sunset: 'mdi:weather-sunset',
+    underwater: 'mdi:waves', colorloop: 'mdi:looks'
+  });
+  // The effects a light offers; empty when there is nothing to choose.
+  function effectsOf(st) {
+    const list = st.attributes.effect_list;
+    if (!Array.isArray(list)) return [];
+    const names = [...new Set(list.filter((e) => typeof e === 'string' && e))];
+    return names.some((e) => !FX_IDLE.test(e)) ? names : [];
+  }
+  // The effect as Home Assistant names it in the user's language.
+  function effectName(hass, st, effect) {
+    let name = '';
+    try { name = hass.formatEntityAttributeValue ? hass.formatEntityAttributeValue(st, 'effect', effect) : ''; } catch (_) { /* use the plain name */ }
+    if (typeof name !== 'string' || !name || name === effect) {
+      name = FX_OFF.test(effect) ? translator(hass)('off') : effect.replace(/_/g, ' ');
+    }
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+
   function lightRgb(st) {
     const a = st.attributes;
     if (Array.isArray(a.rgb_color) && a.rgb_color.length >= 3) return a.rgb_color.slice(0, 3).map(channel);
@@ -590,6 +629,15 @@ h2{margin:0 0 12px;padding:0 4px;font-size:15px;font-weight:600;color:var(--hrc-
 .on .onbar{background:rgba(255,255,255,.6);color:#141414}
 .panel{display:flex;flex-direction:column;gap:10px}
 .plabel{font-size:12px;font-weight:600;color:var(--hrc-sub)}
+.fxs{display:flex;flex-wrap:wrap;gap:8px}
+.fxs button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:22px;background:var(--hrc-chip);font-size:13px;font-weight:600}
+.on .fxs button{background:rgba(127,127,127,.22)}
+.fxs button[aria-pressed="true"]{background:var(--hrc-fx-bg);color:var(--hrc-fx-fg)}
+.fxs button:disabled{opacity:.5;cursor:default}
+.fxsel{width:100%;height:44px;box-sizing:border-box;border:0;border-radius:12px;padding:0 12px;background:var(--hrc-chip);color:inherit;font:inherit;font-size:1rem;font-weight:600;cursor:pointer}
+.on .fxsel{background:rgba(127,127,127,.22)}
+.fxsel option{background:var(--hrc-tile);color:var(--primary-text-color)}
+.fxnow{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .whites{display:flex;gap:8px}
 .whites button{flex:1;height:40px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .colors{display:flex;flex-wrap:wrap;gap:8px}
@@ -686,7 +734,8 @@ dialog.pop hue-room-card{display:block}
         if (old.value !== v && old !== old.getRootNode().activeElement) old.value = v;
       }
     } else if (old.tagName === 'OPTION') {
-      old.selected = next.hasAttribute('selected');
+      const want = next.hasAttribute('selected');
+      if (old.selected !== want) old.selected = want;
     }
   }
 
@@ -714,6 +763,10 @@ dialog.pop hue-room-card{display:block}
       this._pending = false;
       const root = this.shadowRoot;
       root.addEventListener('click', (ev) => this._onClick(ev));
+      root.addEventListener('change', (ev) => {
+        const el = ev.target;
+        if (el && el.dataset && el.dataset.effectOf) this._setEffect(el.dataset.effectOf, el.value);
+      });
       root.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
       root.addEventListener('pointermove', (ev) => this._onPointerMove(ev));
       root.addEventListener('pointerup', (ev) => this._onPointerUp(ev, true));
@@ -748,6 +801,7 @@ dialog.pop hue-room-card{display:block}
         show_lights: true,
         show_devices: true,
         show_sensors: true,
+        show_effects: true,
         columns: 2,
         ...config
       };
@@ -787,7 +841,7 @@ dialog.pop hue-room-card{display:block}
       // Home Assistant replaces its formatters when translations arrive, and its registries when
       // a name, icon or room changes. Neither shows in the states, so a change of them counts too;
       // the DOM is still only touched where the output differs.
-      const deps = [h.formatEntityState, h.formatEntityName, h.localize, h.entities, h.devices, h.areas];
+      const deps = [h.formatEntityState, h.formatEntityName, h.formatEntityAttributeValue, h.localize, h.entities, h.devices, h.areas];
       if (!this._deps || deps.some((d, i) => d !== this._deps[i])) {
         this._deps = deps;
         this._sig = '';
@@ -1036,14 +1090,18 @@ dialog.pop hue-room-card{display:block}
 
     _renderTile(l) {
       const t = this._t;
-      const canExpand = (l.caps.color || l.caps.ct) && !l.unavailable;
+      const effects = this._config.show_effects !== false ? effectsOf(l.st) : [];
+      const effect = l.on && typeof l.st.attributes.effect === 'string' ? l.st.attributes.effect : '';
+      const canExpand = (l.caps.color || l.caps.ct || effects.length > 0) && !l.unavailable;
       const ex = canExpand && this._expanded === l.id;
       const sub = l.unavailable ? t('unavailable') : !l.on ? t('off') : l.caps.dim ? l.bri + ' %' : t('on');
       const style = l.on ? `background:${litSurface(l.bg, l.fg)};color:${l.fg}` : '';
       const dis = l.unavailable ? 'disabled' : '';
       const icon = iconHtml(this._hass, l.id, 'bulb', 26);
       const chev = canExpand ? svg(ICONS.chevron, 16, 'class="chev"') : '';
-      const text = `<span class="txt"><span class="nm1 wrap">${esc(l.name)}</span><span class="sub row-sub"><span data-bri-label="${esc(l.id)}">${esc(sub)}</span>${chev}</span></span>`;
+      // A running effect shows on the tile, so a flickering light explains itself.
+      const fxNow = effects.length && effect && !FX_IDLE.test(effect) ? `<span class="fxnow">· ${esc(effectName(this._hass, l.st, effect))}</span>` : '';
+      const text = `<span class="txt"><span class="nm1 wrap">${esc(l.name)}</span><span class="sub row-sub"><span data-bri-label="${esc(l.id)}">${esc(sub)}</span>${fxNow}${chev}</span></span>`;
       const main = canExpand
         ? `<button class="tmain" data-action="expand" data-id="${esc(l.id)}" data-fk="x-${esc(l.id)}" aria-expanded="${ex}">${icon}${text}</button>`
         : `<div class="tmain">${icon}${text}</div>`;
@@ -1076,13 +1134,47 @@ dialog.pop hue-room-card{display:block}
           parts.push(`<span class="plabel">${esc(t('colors'))}</span>
 <div class="colors">${COLORS.map((c) => `<button data-action="hs" data-id="${esc(l.id)}" data-h="${c[0]}" data-s="${c[1]}" data-fk="hs-${esc(l.id)}-${c[0]}" aria-pressed="${sel(c)}" aria-label="${esc(t('colors'))} ${c[0]}°" style="background:${hex(mixWhite(hsToRgb(c[0], c[1]), 0.1))}"></button>`).join('')}</div>`);
         }
-        panel = `<div class="panel">${parts.join('')}</div>`;
+        if (effects.length) parts.push(this._renderEffects(l, effects, effect));
+        panel = `<div class="panel"${l.on ? ` style="--hrc-fx-bg:${l.fg};--hrc-fx-fg:${l.bg}"` : ''}>${parts.join('')}</div>`;
       }
 
       return `<div class="tile ${l.on ? 'on' : ''} ${ex ? 'wide' : ''} ${l.unavailable ? 'unavail' : ''}" style="${style}">
   <div class="thead">${main}${power}</div>
   ${control}${panel}
 </div>`;
+    }
+
+    _renderEffects(l, effects, effect) {
+      const t = this._t;
+      const id = esc(l.id);
+      const label = esc(t('effect_of', { name: l.name }));
+      const nameOfEffect = (e) => esc(effectName(this._hass, l.st, e));
+      const head = `<span class="plabel">${esc(t('effects'))}</span>`;
+      if (effects.length > FX_BUTTONS) {
+        const none = effects.includes(effect) ? '' : `<option value="" selected disabled>${esc(t('effect_none'))}</option>`;
+        return `${head}
+<select class="fxsel" data-effect-of="${id}" data-fk="fx-${id}" aria-label="${label}">${none}${effects.map((e) => `<option value="${esc(e)}" ${e === effect ? 'selected' : ''}>${nameOfEffect(e)}</option>`).join('')}</select>`;
+      }
+      const idle = !effect || FX_OFF.test(effect);
+      const buttons = effects.map((e, i) => {
+        const off = FX_OFF.test(e);
+        const icon = customElements.get('ha-icon')
+          ? `<ha-icon icon="${FX_ICONS[e.toLowerCase()] || 'mdi:star-four-points-outline'}" style="--mdc-icon-size:calc(18px * var(--hrc-s, 1))"></ha-icon>`
+          : off ? '' : svg(ICONS.effect, 18);
+        return `<button data-action="effect" data-id="${id}" data-effect="${esc(e)}" data-fk="fx-${id}-${i}" aria-pressed="${l.on && (off ? idle : e === effect)}" ${off && !l.on ? 'disabled' : ''}>${icon}<span>${nameOfEffect(e)}</span></button>`;
+      }).join('');
+      return `${head}
+<div class="fxs" role="group" aria-label="${label}">${buttons}</div>`;
+    }
+
+    // "Off" only ends a running effect. Sent without one it would turn a light on that is off,
+    // and Hue lights can misbehave.
+    _setEffect(id, effect) {
+      const st = this._hass.states[id];
+      if (!st || !effect) return;
+      const now = st.state === 'on' ? st.attributes.effect : '';
+      if (FX_OFF.test(effect) && (!now || FX_OFF.test(now))) return;
+      this._call('light', 'turn_on', { entity_id: id, effect });
     }
 
     _renderDevice(id, areaName) {
@@ -1176,6 +1268,9 @@ dialog.pop hue-room-card{display:block}
           break;
         case 'hs':
           this._call('light', 'turn_on', { entity_id: id, hs_color: [Number(el.dataset.h), Number(el.dataset.s)] });
+          break;
+        case 'effect':
+          this._setEffect(id, el.dataset.effect);
           break;
         case 'cover':
           this._call('cover', el.dataset.svc, { entity_id: id });
@@ -1692,13 +1787,13 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       const clean = { ...config };
       if (clean.auto_entities !== false) delete clean.auto_entities;
       for (const k of ['exclude_entities', 'include_entities']) if (Array.isArray(clean[k]) && !clean[k].length) delete clean[k];
-      for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (clean[k] !== false) delete clean[k];
+      for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors', 'show_effects']) if (clean[k] !== false) delete clean[k];
       if (!clean.name) delete clean.name;
       if (!clean.entity) delete clean.entity;
       if (!clean.icon) delete clean.icon;
       if (clean.popup && typeof clean.popup === 'object') {
         const p = { ...clean.popup };
-        for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors']) if (p[k] !== false) delete p[k];
+        for (const k of ['show_scenes', 'show_lights', 'show_devices', 'show_sensors', 'show_effects']) if (p[k] !== false) delete p[k];
         if (Number(p.columns) === 2 || !p.columns) delete p.columns;
         clean.popup = Object.keys(p).length ? p : true;
       } else if (!clean.popup) delete clean.popup;
@@ -1988,7 +2083,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
       <input type="checkbox" data-k="popup" ${c.popup ? 'checked' : ''}>
     </label>
     ${c.popup ? `<div class="checks" style="margin-top:10px">
-      ${['show_scenes', 'show_lights', 'show_devices', 'show_sensors'].map((k) => `<label><input type="checkbox" data-k="popup_${k}" ${popOpt[k] !== false ? 'checked' : ''}>${esc(t(k.slice(5)))}</label>`).join('')}
+      ${['show_scenes', 'show_lights', 'show_devices', 'show_sensors', 'show_effects'].map((k) => `<label><input type="checkbox" data-k="popup_${k}" ${popOpt[k] !== false ? 'checked' : ''}>${esc(t(k.slice(5)))}</label>`).join('')}
     </div>
     <label class="f" style="margin-top:14px">${esc(t('e_columns'))}
       <select data-k="popup_columns">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(popOpt.columns || 2) === n ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -1998,6 +2093,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
     <div class="checks" style="margin-top:10px">
       ${showBox('show_scenes', t('scenes'))}${showBox('show_lights', t('lights'))}
       ${showBox('show_devices', t('devices'))}${showBox('show_sensors', t('sensors'))}
+      ${showBox('show_effects', t('effects'))}
     </div>
   </section>`}
   <section>

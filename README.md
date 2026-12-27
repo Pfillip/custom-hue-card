@@ -17,7 +17,7 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/card-dark.png" alt="The card in a dark theme: a header in the colors of the lights that are on, scenes as color circles, light tiles with brightness sliders, the floor lamp expanded with whites and colors, then switches, a shutter and sensors">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/card-dark.png" alt="The card in a dark theme: a header in the colors of the lights that are on, scenes as color circles, light tiles with brightness sliders, the floor lamp expanded with whites, colors and effects, then switches, a shutter and sensors">
       <p align="center"><b>Dark theme</b><br><sub>the floor lamp is expanded</sub></p>
     </td>
     <td width="50%" valign="top">
@@ -33,8 +33,8 @@
 
 - 🏠 **Pick a room, done** – the card collects every entity assigned to the room, directly or through its device. New devices show up on their own.
 - ✂️ **Exclude and include** – leave out single entities, or add entities from other rooms.
-- 💡 **Tiles that fit each light** – every light shows only what it can do: on/off, brightness, whites within its own kelvin range, or colors.
-- 👆 **Inline instead of popups** – tap a light to expand its whites and colors inside the card. Swipe for brightness, tap a scene to activate it. Only sensors open Home Assistant's dialog, for their history.
+- 💡 **Tiles that fit each light** – every light shows only what it can do: on/off, brightness, whites within its own kelvin range, colors, and effects like candle or sunset.
+- 👆 **Inline instead of popups** – tap a light to expand its whites, colors and effects inside the card. Swipe for brightness, tap a scene to activate it. Only sensors open Home Assistant's dialog, for their history.
 - 🌈 **The Hue look** – the header takes on the colors of the lights that are on, scenes appear as color circles.
 - ✏️ **Your names, your size** – rename any entity, scale the card and its text to fit your dashboard.
 - 🎚️ **Room slider card** – a second, compact card with just the room and its brightness bar; a tap can open the room's own dashboard.
@@ -132,6 +132,7 @@ It takes `area`, `name`, `icon`, `auto_entities`, `exclude_entities`, `include_e
 | `show_lights` | boolean | `true` | Show lights |
 | `show_devices` | boolean | `true` | Show switches and devices |
 | `show_sensors` | boolean | `true` | Show sensors |
+| `show_effects` | boolean | `true` | Show the effects of lights that have them (candle, sparkle, sunset …) when a light is expanded, and the running one on its tile |
 | `names` | mapping | – | Your own display names, by entity ID |
 | `order` | list | – | Entities in the order you want them; the rest follows automatically |
 | `scale` | 60–140 | `85` | Size of the whole card in percent: tiles, spacing, sliders and text |

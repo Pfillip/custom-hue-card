@@ -68,7 +68,8 @@ window.createMockHass = function createMockHass(options) {
     };
     featured = id.floor;
     add(L(id.ceiling, p('Wohnzimmer Deckenlampe', 'Living room Ceiling light'), ['color_temp'], { on: true, attrs: { brightness: 204, color_mode: 'color_temp', color_temp_kelvin: 3500, min_color_temp_kelvin: 2200 } }), R);
-    add(L(id.floor, p('Stehlampe', 'Floor lamp'), ['color_temp', 'xy'], { on: true, attrs: { brightness: 140, color_mode: 'xy', hs_color: [30, 70], rgb_color: [255, 170, 77] } }), R);
+    add(L(id.floor, p('Stehlampe', 'Floor lamp'), ['color_temp', 'xy'], { on: true, attrs: { brightness: 140, color_mode: 'xy', hs_color: [30, 70], rgb_color: [255, 170, 77],
+      effect: 'off', effect_list: ['off', 'candle', 'sparkle', 'glisten', 'sunrise', 'sunset'], supported_features: 44 } }), R);
     add(L('light.tv_lightstrip', 'TV Lightstrip', ['color_temp', 'xy'], { on: true, attrs: { brightness: 178, color_mode: 'xy', hs_color: [225, 60], rgb_color: [102, 140, 255] } }), R);
     add(L('light.hue_go', 'Hue Go', ['color_temp', 'xy'], { on: true, attrs: { brightness: 102, color_mode: 'xy', hs_color: [320, 50], rgb_color: [255, 128, 213] } }), R);
     add(L(id.reading, p('Leselampe', 'Reading lamp'), ['brightness']), R);
@@ -130,6 +131,13 @@ window.createMockHass = function createMockHass(options) {
     return u ? `${v} ${u}` : v;
   }
 
+  const EFFECTS = { off: 'Aus', candle: 'Kerze', sparkle: 'Funkeln', glisten: 'Glitzern', sunrise: 'Sonnenaufgang', sunset: 'Sonnenuntergang' };
+  function formatEntityAttributeValue(st, attribute, value) {
+    const v = value === undefined ? st.attributes[attribute] : value;
+    if (attribute === 'effect' && EFFECTS[v]) return lang === 'de' ? EFFECTS[v] : v.charAt(0).toUpperCase() + v.slice(1);
+    return v == null ? '' : String(v);
+  }
+
   function callService(domain, service, data) {
     if (opts.onCall) opts.onCall(domain, service, data);
     for (const eid of [].concat(data.entity_id)) {
@@ -146,13 +154,15 @@ window.createMockHass = function createMockHass(options) {
         const modes = a.supported_color_modes || [];
         if (modes.some((m) => m !== 'onoff') && a.brightness == null) a.brightness = 255;
         if (data.brightness_pct != null) a.brightness = Math.round(data.brightness_pct * 2.55);
+        if (data.effect) a.effect = data.effect;
+        else if (a.effect_list && !a.effect) a.effect = 'off';
         if (data.color_temp_kelvin) { a.color_mode = 'color_temp'; a.color_temp_kelvin = data.color_temp_kelvin; delete a.rgb_color; delete a.hs_color; }
         if (data.hs_color) { a.color_mode = 'hs'; a.hs_color = data.hs_color; delete a.rgb_color; delete a.color_temp_kelvin; }
       } else if (d === 'cover') {
         if (service === 'open_cover') { next.state = 'open'; a.current_position = 100; }
         if (service === 'close_cover') { next.state = 'closed'; a.current_position = 0; }
       }
-      if (d === 'light' && next.state === 'off') { delete a.brightness; delete a.color_mode; }
+      if (d === 'light' && next.state === 'off') { delete a.brightness; delete a.color_mode; if (a.effect_list) a.effect = null; }
       next.last_updated = new Date().toISOString();
       states[eid] = next;
     }
@@ -164,7 +174,7 @@ window.createMockHass = function createMockHass(options) {
     return {
       states: Object.assign({}, states), entities, devices, areas,
       language: lang, locale: { language: lang },
-      formatEntityState, formatEntityName: (st) => st.attributes.friendly_name, callService
+      formatEntityState, formatEntityAttributeValue, formatEntityName: (st) => st.attributes.friendly_name, callService
     };
   }
 
