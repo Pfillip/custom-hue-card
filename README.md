@@ -1,6 +1,6 @@
 <div align="center">
 
-# Hue Room Card
+# Custom Hue Room Card
 
 **The lights, scenes, switches and sensors of a room on one Home Assistant card in the style of the Hue app. Everything at a glance, every control right in the card, no popups.**
 
