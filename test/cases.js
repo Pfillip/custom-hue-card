@@ -83,7 +83,7 @@
       }
     },
     {
-      name: 'keeps dashboards with the names up to v0.2.0 working, without offering them in the card picker',
+      name: 'keeps dashboards with the names up to v0.2.1 working, without offering them in the card picker',
       run: async ({ window: w, assert }) => {
         const hass = w.createMockHass({ dataset: 'sample' }).hass();
         for (const [old, now] of [['hue-room-card', 'custom-hue-card'], ['hue-room-slider-card', 'custom-hue-slider-card']]) {

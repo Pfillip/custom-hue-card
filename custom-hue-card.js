@@ -8,7 +8,7 @@
   'use strict';
 
   // Set from the release tag by .github/workflows/release.yml.
-  const VERSION = '0.2.1';
+  const VERSION = '0.2.2';
   const CARD_TAG = 'custom-hue-card';
   const EDITOR_TAG = 'custom-hue-card-editor';
   const SLIDER_TAG = 'custom-hue-slider-card';
@@ -2194,7 +2194,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
   // ---------------------------------------------------------------- registration
 
   if (!customElements.get(CARD_TAG)) customElements.define(CARD_TAG, CustomHueCard);
-  // The names up to v0.2.0 (custom:hue-room-card), so dashboards that use them keep working.
+  // The names up to v0.2.1 (custom:hue-room-card), so dashboards that use them keep working.
   // They are not in the card picker.
   if (!customElements.get('hue-room-card')) customElements.define('hue-room-card', class extends CustomHueCard {});
   if (!customElements.get('hue-room-slider-card')) customElements.define('hue-room-slider-card', class extends CustomHueSliderCard {});
