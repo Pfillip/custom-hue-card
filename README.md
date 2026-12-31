@@ -10,7 +10,7 @@
 [![Test](https://github.com/Pfillip/custom-hue-card/actions/workflows/test.yml/badge.svg)](https://github.com/Pfillip/custom-hue-card/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/github/license/Pfillip/custom-hue-card)](LICENSE)
 
-[**▶ Live demo**](https://pfillip.github.io/custom-hue-card/) · [Installation](#installation) · [Quick start](#quick-start) · [Room slider card](#room-slider-card) · [Options](#options) · [Changelog](CHANGELOG.md)
+[**▶ Live demo**](https://pfillip.github.io/custom-hue-card/) · [Installation](#installation) · [Quick start](#quick-start) · [Examples](#examples) · [Room slider card](#room-slider-card) · [Options](#options) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -82,6 +82,73 @@ Everything else is in the visual editor: pick the room, untick single entities, 
   <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/editor.png" alt="The visual editor: title, room picker, a switch to load entities automatically and the list of found entities with check boxes and labels such as Whites, Color, Dimmable, On/off and Light group" width="420">
 </p>
 
+## Examples
+
+The same room with different options. Each one can be set up in the visual editor as well.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/lights-only.png" alt="The room card with the header, the scenes and six light tiles, without switches and sensors">
+      <p align="center"><b>Scenes and lights only</b><br><sub>no switches, devices or sensors</sub></p>
+
+```yaml
+type: custom:hue-room-card
+area: living_room
+show_devices: false
+show_sensors: false
+```
+
+</td>
+    <td width="50%" valign="top">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/selection.png" alt="A card named Movie corner with a sofa icon, three hand-picked lights and a TV plug; the floor lamp is expanded and runs the candle effect">
+      <p align="center"><b>Your own selection, without a room</b><br><sub>the floor lamp is expanded and runs an effect</sub></p>
+
+```yaml
+type: custom:hue-room-card
+name: Movie corner
+icon: mdi:sofa
+auto_entities: false
+include_entities:
+  - light.floor_lamp
+  - light.tv_lightstrip
+  - light.hue_go
+  - switch.tv_plug
+```
+
+</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/columns.png" alt="A wide room card with the header and six light tiles in three columns">
+      <p align="center"><b>Three tiles per row</b><br><sub>for a wide card</sub></p>
+
+```yaml
+type: custom:hue-room-card
+area: living_room
+columns: 3
+show_scenes: false
+show_devices: false
+show_sensors: false
+```
+
+</td>
+    <td width="50%" valign="top">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/scenes-only.png" alt="A small room card with only the header and the row of scenes">
+      <p align="center"><b>Scenes only</b><br><sub>room switch, brightness and scenes</sub></p>
+
+```yaml
+type: custom:hue-room-card
+area: living_room
+show_lights: false
+show_devices: false
+show_sensors: false
+```
+
+</td>
+  </tr>
+</table>
+
 ## Room slider card
 
 A compact card with just the room, in the colors of the lights that are on: its icon, name and status with the room switch, and the room's brightness slider across the full width below. It takes two rows of a sections view; put several next to each other as an overview of your home.
@@ -106,6 +173,19 @@ tap_action:
 ### The room as a popup
 
 With `popup`, a tap on the room's name or icon opens the full room card in a dialog: scenes, lights, switches and sensors, all controls inline. It takes the room, entities, names, order and size from the slider card; anything under `popup` is passed on as options of the room card. In the editor, turn it on under "Room card as a popup" and pick what it shows. The bar keeps its swipe, tap and hold. The dialog closes with ✕, a tap outside it or Escape; on a phone it slides up from the bottom.
+
+<table>
+  <tr>
+    <td width="64%" valign="top">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/popup.png" alt="A dashboard with three room slider cards, dimmed; over it the living room's full card with scenes, lights and sensors and a close button">
+      <p align="center"><b>On a computer or tablet</b><br><sub>here with <code>show_devices: false</code></sub></p>
+    </td>
+    <td width="36%" valign="top">
+      <img src="https://raw.githubusercontent.com/Pfillip/custom-hue-card/main/docs/images/popup-phone.png" alt="The same popup on a phone, coming up from the bottom and filling most of the screen">
+      <p align="center"><b>On a phone</b></p>
+    </td>
+  </tr>
+</table>
 
 ```yaml
 type: custom:hue-room-slider-card
