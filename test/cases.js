@@ -192,6 +192,33 @@
       }
     },
     {
+      name: 'shrinks a name whose widest word does not fit, short words too',
+      run: async ({ window: w, assert }) => {
+        const t = await mount(w, { names: { 'light.leselampe': 'Reading lamp' } });
+        const name = t.$$('.nm1.wrap').find((n) => n.textContent === 'Reading lamp');
+        const original = w.getComputedStyle;
+        const measured = t.card._measure;
+        // Ten pixels per letter, so "Reading" needs 70.
+        t.card._measure = { measureText: (word) => ({ width: word.length * 10 }) };
+        w.getComputedStyle = () => ({ fontStyle: 'normal', fontWeight: '600', fontSize: '15px', fontFamily: 'sans-serif' });
+        let available = 63;
+        Object.defineProperty(name, 'clientWidth', { configurable: true, get: () => available });
+        try {
+          name._fit = null;
+          t.card._fitNames();
+          assert.equal(name.style.fontSize, '13.3px', 'a little smaller');
+          available = 80;
+          name._fit = null;
+          t.card._fitNames();
+          assert.equal(name.style.fontSize, '', 'natural size when it fits');
+        } finally {
+          w.getComputedStyle = original;
+          t.card._measure = measured;
+        }
+        t.done();
+      }
+    },
+    {
       name: 'switches lights, sets brightness, color and color temperature',
       run: async ({ window: w, assert }) => {
         const t = await mount(w);

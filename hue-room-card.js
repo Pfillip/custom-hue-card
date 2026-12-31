@@ -672,7 +672,7 @@ dialog.pop::backdrop{background:rgba(0,0,0,.6)}
 dialog.pop hue-room-card{display:block}
 .pop-bar{display:flex;justify-content:flex-end;padding:0 0 8px}
 .pop-x{width:40px;height:40px;border-radius:50%;background:rgba(20,20,20,.75);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center}
-.pop-x:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pop-x:focus-visible{outline:2px solid #fff;outline-offset:calc(-1 * 4px)}
 @keyframes hrc-pop{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media (max-width:600px){dialog.pop{margin:auto 0 0;width:100vw;max-height:90dvh;padding-bottom:env(safe-area-inset-bottom)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -920,12 +920,6 @@ dialog.pop hue-room-card{display:block}
         const text = el.textContent;
         const key = `${text}|${layout}`;
         if (el._fit && el._fit.key === key) continue;
-        const word = text.split(/\s+/).reduce((a, b) => (b.length > a.length ? b : a), '');
-        if (word.length < 8) {
-          if (el.style.fontSize) el.style.fontSize = '';
-          el._fit = { key, size: '' };
-          continue;
-        }
         // Measured at the name's natural size.
         if (el.style.fontSize) el.style.fontSize = '';
         const available = el.clientWidth;
@@ -933,7 +927,7 @@ dialog.pop hue-room-card{display:block}
         let size = '';
         if (available && ctx) {
           ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-          const needed = ctx.measureText(word).width;
+          const needed = Math.max(...text.split(/\s+/).map((word) => ctx.measureText(word).width));
           if (needed > available) {
             const natural = parseFloat(cs.fontSize);
             size = `${Math.max(natural * 0.8, natural * (available / needed) - 0.2).toFixed(2)}px`;

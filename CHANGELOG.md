@@ -8,6 +8,8 @@
 - **Eigenes Icon** (`icon`) für die Raumkarte und die Raum-Slider-Karte, im Editor mit der Icon-Auswahl von Home Assistant direkt unter dem Titel. Praktisch für Karten ohne Raum, deren Lampen von Hand eingebunden sind. Leer bleibt das Icon des Raums.
 
 ### Behoben
+- Ein Name konnte mitten im Wort umbrechen („Readin-g lamp“), wenn sein längstes Wort weniger als 8 Buchstaben hat und die Kachel schmal ist, zum Beispiel bei drei Spalten. Jetzt wird jedes zu breite Wort etwas kleiner, bis höchstens 80 %.
+- Der Fokusrahmen um das ✕ im Popup war bei Bedienung mit der Tastatur oben und rechts abgeschnitten.
 - Im Karteneditor sprang die Seite beim Ändern einer Einstellung nach oben, vor allem in der Raum-Slider-Karte und in der iOS-App. Der Editor wurde bei jeder Änderung komplett neu aufgebaut, samt den Formularen von Home Assistant (Icon, Entität, Aktionen, Entitätsauswahl), die dabei kurz keine Höhe hatten. Jetzt ändert er wie die Karte nur, was sich ändert, und die Formulare bleiben bestehen.
 
 ## v0.2.0
