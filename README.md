@@ -84,7 +84,7 @@ Everything else is in the visual editor: pick the room, untick single entities, 
 
 ## Examples
 
-The same room with different options. Each one can be set up in the visual editor as well.
+The room card with different options. Each example can be set up in the visual editor as well.
 
 <table>
   <tr>
