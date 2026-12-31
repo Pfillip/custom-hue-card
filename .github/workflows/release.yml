@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   attach:
-    name: Attach hue-room-card.js
+    name: Attach custom-hue-card.js
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -34,9 +34,9 @@ jobs:
             echo "::error::Tag $TAG is not a version like v1.2.3 or v1.2.3-beta.1"
             exit 1
           fi
-          sed -i -E "s/^(  const VERSION = ')[^']*(';)$/\1${version}\2/" hue-room-card.js
-          if ! grep -q "^  const VERSION = '${version}';$" hue-room-card.js; then
-            echo "::error::Could not set the version in hue-room-card.js"
+          sed -i -E "s/^(  const VERSION = ')[^']*(';)$/\1${version}\2/" custom-hue-card.js
+          if ! grep -q "^  const VERSION = '${version}';$" custom-hue-card.js; then
+            echo "::error::Could not set the version in custom-hue-card.js"
             exit 1
           fi
           echo "Version set to $version"
@@ -44,4 +44,4 @@ jobs:
       - name: Attach the file to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$TAG" hue-room-card.js --clobber
+        run: gh release upload "$TAG" custom-hue-card.js --clobber

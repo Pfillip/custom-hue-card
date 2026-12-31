@@ -5,7 +5,7 @@ export default [
   js.configs.recommended,
   {
     // The card and the dev pages' scripts: plain browser scripts, no modules.
-    files: ['hue-room-card.js', 'dev/**/*.js'],
+    files: ['custom-hue-card.js', 'dev/**/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser } }
   },
   {

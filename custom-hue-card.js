@@ -1,6 +1,6 @@
 /*!
- * Hue Room Card for Home Assistant
- * A room card in the style of the Hue app: lights, scenes, switches, covers and
+ * Custom Hue Card for Home Assistant
+ * A colorful room card: lights, scenes, switches, covers and
  * sensors on one card, every control inline, no popups.
  * No dependencies, no build step.
  */
@@ -9,10 +9,10 @@
 
   // Set from the release tag by .github/workflows/release.yml.
   const VERSION = '0.2.1';
-  const CARD_TAG = 'hue-room-card';
-  const EDITOR_TAG = 'hue-room-card-editor';
-  const SLIDER_TAG = 'hue-room-slider-card';
-  const SLIDER_EDITOR_TAG = 'hue-room-slider-card-editor';
+  const CARD_TAG = 'custom-hue-card';
+  const EDITOR_TAG = 'custom-hue-card-editor';
+  const SLIDER_TAG = 'custom-hue-slider-card';
+  const SLIDER_EDITOR_TAG = 'custom-hue-slider-card-editor';
 
   // ---------------------------------------------------------------- i18n
 
@@ -291,7 +291,7 @@
     down: '<path d="M6 9l6 6 6-6"/>',
     stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>'
   };
-  // A user-set icon (entity registry or attribute) wins; otherwise our own Hue-style icon.
+  // A user-set icon (entity registry or attribute) wins; otherwise our own icon.
   function iconHtml(hass, id, fallback, size = 24) {
     const reg = id && hass.entities && hass.entities[id];
     const st = id && hass.states[id];
@@ -564,11 +564,11 @@
 
   const CARD_CSS = `
 :host{display:block;
-  --hrc-accent:var(--hue-room-card-accent,#ffb347);
+  --hrc-accent:var(--custom-hue-card-accent,var(--hue-room-card-accent,#ffb347));
   --hrc-text:var(--primary-text-color,#f2f2f2);
   --hrc-sub:var(--secondary-text-color,#a8a8ae);
   --hrc-card:var(--ha-card-background,var(--card-background-color,#1b1b1e));
-  --hrc-tile:var(--hue-room-card-tile,rgba(127,127,127,.14));
+  --hrc-tile:var(--custom-hue-card-tile,var(--hue-room-card-tile,rgba(127,127,127,.14)));
   --hrc-chip:rgba(127,127,127,.22);
   --hrc-off:rgba(127,127,127,.5)}
 ha-card{display:block;container-type:inline-size;padding:12px;box-sizing:border-box;overflow:hidden;
@@ -669,7 +669,7 @@ ha-card.slim{padding:0}
 dialog.pop{border:0;padding:0;margin:auto;background:none;color:var(--primary-text-color);width:min(520px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
 dialog.pop[open]{animation:hrc-pop .22s ease-out}
 dialog.pop::backdrop{background:rgba(0,0,0,.6)}
-dialog.pop hue-room-card{display:block}
+dialog.pop custom-hue-card{display:block}
 .pop-bar{display:flex;justify-content:flex-end;padding:0 0 8px}
 .pop-x{width:40px;height:40px;border-radius:50%;background:rgba(20,20,20,.75);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center}
 .pop-x:focus-visible{outline:2px solid #fff;outline-offset:calc(-1 * 4px)}
@@ -741,7 +741,7 @@ dialog.pop hue-room-card{display:block}
 
   // ---------------------------------------------------------------- the card
 
-  class HueRoomCard extends HTMLElement {
+  class CustomHueCard extends HTMLElement {
     static getConfigElement() {
       return document.createElement(EDITOR_TAG);
     }
@@ -1509,13 +1509,13 @@ dialog.pop hue-room-card{display:block}
   // Only the room: one slim bar that is the room's brightness slider, in the colors of its
   // lights, with the room switch. A swipe sets the brightness; a tap or a hold runs Home
   // Assistant's standard actions, for example to open the room's own dashboard.
-  class HueRoomSliderCard extends HueRoomCard {
+  class CustomHueSliderCard extends CustomHueCard {
     static getConfigElement() {
       return document.createElement(SLIDER_EDITOR_TAG);
     }
 
     static getStubConfig(hass) {
-      return HueRoomCard.getStubConfig(hass);
+      return CustomHueCard.getStubConfig(hass);
     }
 
     constructor() {
@@ -1639,7 +1639,7 @@ dialog.pop hue-room-card{display:block}
       const { avg, style, status, briLabel } = this._roomSummary(lights, lit, area);
       const icon = this._roomIcon(area, 34);
       const hint = this._hasAction('tap') ? ` aria-description="${esc(t('slider_tap_hint'))}"` : '';
-      // Two rows, like the Hue app's room: icon, name and status with the room switch, and below
+      // Two rows: icon, name and status with the room switch, and below
       // them the brightness bar across the full width. With a tap action, the name runs it too.
       const head = `<span class="slim-icon">${icon}</span><span class="txt"><span class="nm1">${esc(title)}</span><span class="sub">${esc(status)}${lit.length ? ` · <span data-bri-label="__room">${esc(briLabel)}</span>` : ''}</span></span>`;
       return `<div class="slim-row ${lit.length ? 'lit' : ''}" style="${style}">
@@ -1661,7 +1661,7 @@ dialog.pop hue-room-card{display:block}
   // ---------------------------------------------------------------- the editor
 
   const EDITOR_CSS = `
-:host{display:block;--hrc-accent:var(--hue-room-card-accent,#ffb347);color:var(--primary-text-color)}
+:host{display:block;--hrc-accent:var(--custom-hue-card-accent,var(--hue-room-card-accent,#ffb347));color:var(--primary-text-color)}
 .ed{display:flex;flex-direction:column;gap:22px}
 label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--secondary-text-color)}
 input[type=text],select{height:44px;border-radius:10px;border:1px solid var(--divider-color,rgba(127,127,127,.4));background:var(--card-background-color,transparent);color:var(--primary-text-color);padding:0 12px;font:inherit;font-size:15px}
@@ -1722,7 +1722,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
 .swatch .icon-btn{width:30px;height:30px}
 `;
 
-  class HueRoomCardEditor extends HTMLElement {
+  class CustomHueCardEditor extends HTMLElement {
     constructor() {
       super();
       this.attachShadow({ mode: 'open' });
@@ -2184,7 +2184,7 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
 
   // The room slider card's editor: the same, with the lights only and the tap and hold actions
   // in place of scenes, order, sections and columns.
-  class HueRoomSliderCardEditor extends HueRoomCardEditor {
+  class CustomHueSliderCardEditor extends CustomHueCardEditor {
     constructor() {
       super();
       this._slim = true;
@@ -2193,16 +2193,20 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
 
   // ---------------------------------------------------------------- registration
 
-  if (!customElements.get(CARD_TAG)) customElements.define(CARD_TAG, HueRoomCard);
-  if (!customElements.get(EDITOR_TAG)) customElements.define(EDITOR_TAG, HueRoomCardEditor);
-  if (!customElements.get(SLIDER_TAG)) customElements.define(SLIDER_TAG, HueRoomSliderCard);
-  if (!customElements.get(SLIDER_EDITOR_TAG)) customElements.define(SLIDER_EDITOR_TAG, HueRoomSliderCardEditor);
+  if (!customElements.get(CARD_TAG)) customElements.define(CARD_TAG, CustomHueCard);
+  // The names up to v0.2.0 (custom:hue-room-card), so dashboards that use them keep working.
+  // They are not in the card picker.
+  if (!customElements.get('hue-room-card')) customElements.define('hue-room-card', class extends CustomHueCard {});
+  if (!customElements.get('hue-room-slider-card')) customElements.define('hue-room-slider-card', class extends CustomHueSliderCard {});
+  if (!customElements.get(EDITOR_TAG)) customElements.define(EDITOR_TAG, CustomHueCardEditor);
+  if (!customElements.get(SLIDER_TAG)) customElements.define(SLIDER_TAG, CustomHueSliderCard);
+  if (!customElements.get(SLIDER_EDITOR_TAG)) customElements.define(SLIDER_EDITOR_TAG, CustomHueSliderCardEditor);
 
   window.customCards = window.customCards || [];
   if (!window.customCards.some((c) => c.type === SLIDER_TAG)) {
     window.customCards.push({
       type: SLIDER_TAG,
-      name: 'Hue Room Slider',
+      name: 'Custom Hue Slider Card',
       description: 'One slim bar for a room: its brightness in the colors of its lights, a switch, and a tap action to open its dashboard.',
       preview: true,
       documentationURL: 'https://github.com/Pfillip/custom-hue-card#room-slider-card',
@@ -2216,8 +2220,8 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
   if (!window.customCards.some((c) => c.type === CARD_TAG)) {
     window.customCards.push({
       type: CARD_TAG,
-      name: 'Hue Room Card',
-      description: 'Lights, scenes, switches and sensors of a room in the style of the Hue app, every control inline.',
+      name: 'Custom Hue Card',
+      description: 'Lights, scenes, switches and sensors of a room every control inline.',
       preview: true,
       documentationURL: 'https://github.com/Pfillip/custom-hue-card#readme',
       // Offered in the card picker for a light that belongs to a room.
@@ -2229,5 +2233,5 @@ details.order[open]>summary .chev{transform:rotate(180deg)}
     });
   }
 
-  console.info(`%c HUE-ROOM-CARD %c ${VERSION} `, 'color:#141414;background:#ffb347;font-weight:700', 'color:#ffb347;background:#141414');
+  console.info(`%c CUSTOM-HUE-CARD %c ${VERSION} `, 'color:#141414;background:#ffb347;font-weight:700', 'color:#ffb347;background:#141414');
 })();

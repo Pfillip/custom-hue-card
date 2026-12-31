@@ -1,8 +1,8 @@
 <div align="center">
 
-# Custom Hue Room Card
+# Custom Hue Card
 
-**The lights, scenes, switches and sensors of a room on one Home Assistant card in the style of the Hue app. Everything at a glance, every control right in the card, no popups.**
+**The lights, scenes, switches and sensors of a room on one colorful Home Assistant card. Everything at a glance, every control right in the card, no popups.**
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/Pfillip/custom-hue-card?include_prereleases)](https://github.com/Pfillip/custom-hue-card/releases)
@@ -35,7 +35,7 @@
 - ✂️ **Exclude and include** – leave out single entities, or add entities from other rooms.
 - 💡 **Tiles that fit each light** – every light shows only what it can do: on/off, brightness, whites within its own kelvin range, colors, and effects like candle or sunset.
 - 👆 **Inline instead of popups** – tap a light to expand its whites, colors and effects inside the card. Swipe for brightness, tap a scene to activate it. Only sensors open Home Assistant's dialog, for their history.
-- 🌈 **The Hue look** – the header takes on the colors of the lights that are on, scenes appear as color circles.
+- 🌈 **The colors of your room** – the header takes on the colors of the lights that are on, scenes appear as color circles.
 - ✏️ **Your names, your size** – rename any entity, scale the card and its text to fit your dashboard.
 - 🎚️ **Room slider card** – a second, compact card with just the room and its brightness bar; a tap can open the room's own dashboard.
 - 🎛️ **Visual editor** – set everything up in the dashboard, YAML is optional. English and German.
@@ -50,16 +50,16 @@
 
 The first button opens the Marketplace (Home Assistant 2026.11 and later), the second one HACS. If the card is not listed yet, both offer to add it as a custom repository.
 
-Or by hand: HACS → ⋮ → **Custom repositories** → add `https://github.com/Pfillip/custom-hue-card` with type **Dashboard**, then download **Hue Room Card** and reload the browser.
+Or by hand: HACS → ⋮ → **Custom repositories** → add `https://github.com/Pfillip/custom-hue-card` with type **Dashboard**, then download **Custom Hue Card** and reload the browser.
 
 To try new features early, turn on **Show beta versions** for the card in HACS.
 
 <details>
 <summary>Manual installation</summary>
 
-1. Download `hue-room-card.js` from the [latest release](https://github.com/Pfillip/custom-hue-card/releases).
+1. Download `custom-hue-card.js` from the [latest release](https://github.com/Pfillip/custom-hue-card/releases).
 2. Copy it to `config/www/`.
-3. Add it as a dashboard resource: **Settings → Dashboards → ⋮ → Resources**, URL `/local/hue-room-card.js`, type *JavaScript module*.
+3. Add it as a dashboard resource: **Settings → Dashboards → ⋮ → Resources**, URL `/local/custom-hue-card.js`, type *JavaScript module*.
 4. Reload the browser.
 
 </details>
@@ -69,10 +69,10 @@ Requires Home Assistant 2024.1 or later.
 
 ## Quick start
 
-In a dashboard choose **Add card** and look for **Hue Room Card** among the community cards. When you pick a light that belongs to a room, Home Assistant also suggests the card for that room.
+In a dashboard choose **Add card** and look for **Custom Hue Card** among the community cards. When you pick a light that belongs to a room, Home Assistant also suggests the card for that room.
 
 ```yaml
-type: custom:hue-room-card
+type: custom:custom-hue-card
 area: living_room
 ```
 
@@ -93,7 +93,7 @@ The room card with different options. Each example can be set up in the visual e
       <p align="center"><b>Scenes and lights only</b><br><sub>no switches, devices or sensors</sub></p>
 
 ```yaml
-type: custom:hue-room-card
+type: custom:custom-hue-card
 area: living_room
 show_devices: false
 show_sensors: false
@@ -105,14 +105,14 @@ show_sensors: false
       <p align="center"><b>Your own selection, without a room</b><br><sub>the floor lamp is expanded and runs an effect</sub></p>
 
 ```yaml
-type: custom:hue-room-card
+type: custom:custom-hue-card
 name: Movie corner
 icon: mdi:sofa
 auto_entities: false
 include_entities:
   - light.floor_lamp
   - light.tv_lightstrip
-  - light.hue_go
+  - light.globe_lamp
   - switch.tv_plug
 ```
 
@@ -124,7 +124,7 @@ include_entities:
       <p align="center"><b>Three tiles per row</b><br><sub>for a wide card</sub></p>
 
 ```yaml
-type: custom:hue-room-card
+type: custom:custom-hue-card
 area: living_room
 columns: 3
 show_scenes: false
@@ -138,7 +138,7 @@ show_sensors: false
       <p align="center"><b>Scenes only</b><br><sub>room switch, brightness and scenes</sub></p>
 
 ```yaml
-type: custom:hue-room-card
+type: custom:custom-hue-card
 area: living_room
 show_lights: false
 show_devices: false
@@ -158,7 +158,7 @@ A compact card with just the room, in the colors of the lights that are on: its 
 </p>
 
 ```yaml
-type: custom:hue-room-slider-card
+type: custom:custom-hue-slider-card
 area: living_room
 tap_action:
   action: navigate
@@ -188,7 +188,7 @@ With `popup`, a tap on the room's name or icon opens the full room card in a dia
 </table>
 
 ```yaml
-type: custom:hue-room-slider-card
+type: custom:custom-hue-slider-card
 area: living_room
 popup: true            # or room card options:
 # popup:
@@ -225,7 +225,7 @@ It takes `area`, `name`, `icon`, `auto_entities`, `exclude_entities`, `include_e
 <summary>A full example</summary>
 
 ```yaml
-type: custom:hue-room-card
+type: custom:custom-hue-card
 area: living_room
 name: Living
 exclude_entities:
@@ -252,7 +252,7 @@ scene_colors:
 
 The slider in the header shows the average brightness of the dimmable lights that are on.
 
-- `relative` (default) moves every light by the same amount and keeps the spacing between them, like the Hue app: lights at 50 % and 80 % go to 60 % and 90 % when you drag the room from 65 % to 75 %. The light tiles follow while you drag. No light goes above 100 % or below 1 %, so dimming the room never turns a light off; within one drag the card counts from where you started, so dragging to the top and back brings the spacing back.
+- `relative` (default) moves every light by the same amount and keeps the spacing between them: lights at 50 % and 80 % go to 60 % and 90 % when you drag the room from 65 % to 75 %. The light tiles follow while you drag. No light goes above 100 % or below 1 %, so dimming the room never turns a light off; within one drag the card counts from where you started, so dragging to the top and back brings the spacing back.
 - `absolute` sets every light that is on to the same value.
 
 With no light on, the slider turns every light of the room on at the chosen value. Lights that can only switch on and off have no brightness and are left as they are.
@@ -306,14 +306,27 @@ The card reads `supported_color_modes` and the kelvin range of the light:
 
 Names are shown without the room name: "Living room Floor lamp" becomes "Floor lamp".
 
+## Updating from v0.2.0 or earlier
+
+With v0.2.1 the cards got new names. Dashboards that use the old ones keep working, nothing has to be changed. In the card picker you find only the new names.
+
+| Up to v0.2.0 | From v0.2.1 |
+|---|---|
+| `custom:hue-room-card` | `custom:custom-hue-card` |
+| `custom:hue-room-slider-card` | `custom:custom-hue-slider-card` |
+| `hue-room-card.js` | `custom-hue-card.js` |
+| `hue-room-card-accent`, `hue-room-card-tile` in a theme | `custom-hue-card-accent`, `custom-hue-card-tile` |
+
+HACS switches the dashboard resource to the new file when it updates the card. If you installed the card by hand, or manage your resources in YAML, change the resource to the new file name.
+
 ## Styling
 
 The card uses the colors of your Home Assistant theme. Two variables of its own are available:
 
 ```yaml
 # in your theme
-hue-room-card-accent: "#ffb347"   # active switches and focus
-hue-room-card-tile: "rgba(127,127,127,.14)"   # background of tiles that are off
+custom-hue-card-accent: "#ffb347"   # active switches and focus
+custom-hue-card-tile: "rgba(127,127,127,.14)"   # background of tiles that are off
 ```
 
 ## Controls and accessibility
@@ -345,8 +358,12 @@ The card is a single JavaScript file without dependencies and without a build st
 - `test/` – the tests: room discovery, tiles by light capability, names, size, color checks, contrast, controls, in-place updates and the editor. `npm install` then `npm run lint` and `npm test` run them with Node and jsdom; GitHub runs them on every push. Without Node, open `dev/tests.html` through the dev server to run the same cases in your browser.
 - `docs/make-images.ps1` renders the pictures of this README and the social preview from `docs/shot.html` (needs Edge or Chrome).
 
-Releases are built by GitHub Actions: publish a release with a tag like `v0.2.0` or `v0.2.0-beta.1`, and the `Release` workflow writes the version into `hue-room-card.js` and attaches the file to the release. HACS installs exactly that file. For a release made before the workflow existed: **Actions → Release → Run workflow** with its tag.
+Releases are built by GitHub Actions: publish a release with a tag like `v0.2.0` or `v0.2.0-beta.1`, and the `Release` workflow writes the version into `custom-hue-card.js` and attaches the file to the release. HACS installs exactly that file. For a release made before the workflow existed: **Actions → Release → Run workflow** with its tag.
 <!-- ha-marketplace:exclude-end -->
+
+## Trademarks
+
+This is an independent open-source project. It is not made by, affiliated with, sponsored or endorsed by Signify or Philips. "Philips Hue" and "Hue" are trademarks of Signify Holding B.V.; the name of this card only describes that it also works with Philips Hue lights, through Home Assistant. It works with the lights of any brand. All other trademarks belong to their owners.
 
 ## License
 

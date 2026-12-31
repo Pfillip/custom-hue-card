@@ -4,6 +4,11 @@
 
 Enthält alles aus den Vorab-Versionen von v0.2.1.
 
+### Neuer Name
+- Die Karten heißen jetzt **Custom Hue Card** (`custom:custom-hue-card`) und **Custom Hue Slider Card** (`custom:custom-hue-slider-card`), wie das Repository. Die Datei heißt `custom-hue-card.js`, die Theme-Variablen `custom-hue-card-accent` und `custom-hue-card-tile`.
+- Dashboards mit den alten Namen `custom:hue-room-card` und `custom:hue-room-slider-card` und Themes mit den alten Variablen funktionieren weiter. HACS stellt die Ressource beim Update selbst um; wer die Karte von Hand installiert hat oder Ressourcen in YAML pflegt, ändert den Dateinamen dort.
+- README und Demo stellen klar, dass dies ein unabhängiges Projekt ist, ohne Verbindung zu Signify oder Philips. Beschreibungen und Bilder werben nicht mehr mit der Hue-App.
+
 ### Neu
 - **Effekte der Lampen** (`show_effects`, Standard an): Lampen, die Effekte melden, zeigen sie aufgeklappt unter Weißtönen und Farben, zum Beispiel Kerze, Funkeln oder Sonnenuntergang, mit Namen aus Home Assistant und passenden Icons. Ein laufender Effekt steht auch auf der zugeklappten Kachel („55 % · Kerze“). „Aus“ beendet nur einen laufenden Effekt und schaltet keine Lampe ein. Mehr als 13 Effekte (z. B. WLED) erscheinen als Auswahlliste. Dimmbare Lampen ohne Farbe lassen sich dafür jetzt auch aufklappen. Gilt auch im Popup.
 - **Raumkarte als Popup** (`popup`): Ein Tipp auf Name oder Icon der Raum-Slider-Karte öffnet die ganze Raumkarte in einem Dialog, mit Szenen, Lichtern, Schaltern und Sensoren. Raum, Entitäten, Namen, Reihenfolge und Größe kommen von der Slider-Karte, alles unter `popup` geht als Option an die Raumkarte (`popup: true` oder z. B. `popup: { show_sensors: false }`). Im Editor unter „Raumkarte als Popup“ mit den Bereichen und der Spaltenzahl. Schließen mit ✕, Tipp daneben oder Escape; auf dem Handy kommt es von unten. Die Leiste behält Wischen, Tippen und Gedrückthalten. Ohne `popup` bleibt alles wie bisher.

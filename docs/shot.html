@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hue Room Card – README images</title>
+<title>Custom Hue Card – README images</title>
 <!-- Renders one image per ?view=: card-dark, card-light, lights-only, scenes-only, columns, selection,
      slider, popup, popup-phone, editor, social. See make-images.ps1. -->
 <link rel="stylesheet" href="../dev/theme.css">
@@ -33,12 +33,12 @@
   .social li { font-size: 19px; font-weight: 600; padding: 9px 16px; border-radius: 999px; background: rgba(255, 255, 255, .08); color: #e6e6ea; }
   .social .cardbox { position: absolute; left: 770px; top: 52px; width: 460px; transform: scale(.92); transform-origin: top left;
       -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 96%); mask-image: linear-gradient(to bottom, #000 72%, transparent 96%); }
-  .social .cardbox hue-room-card { filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .5)); }
+  .social .cardbox custom-hue-card { filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .5)); }
 </style>
 </head>
 <body>
 <div id="stage"></div>
-<script src="../hue-room-card.js"></script>
+<script src="../custom-hue-card.js"></script>
 <script src="../dev/mock-hass.js"></script>
 <script>
 (() => {
@@ -73,11 +73,11 @@
     'scenes-only': { show_lights: false, show_devices: false, show_sensors: false },
     columns: { show_scenes: false, show_devices: false, show_sensors: false, columns: 3, include_entities: undefined },
     selection: { area: undefined, exclude_entities: undefined, name: 'Movie corner', icon: 'mdi:sofa', auto_entities: false,
-      include_entities: ['light.floor_lamp', 'light.tv_lightstrip', 'light.hue_go', 'switch.tv_plug'] }
+      include_entities: ['light.floor_lamp', 'light.tv_lightstrip', 'light.globe_lamp', 'switch.tv_plug'] }
   };
 
   const makeCard = (expand, options) => {
-    const card = document.createElement('hue-room-card');
+    const card = document.createElement('custom-hue-card');
     card.setConfig(Object.assign({}, mock.config, options));
     card.hass = hass;
     if (expand) {
@@ -92,8 +92,8 @@
     stage.innerHTML = `<div class="social"><div class="glow"></div>
       <div class="text">
         <div class="kicker">Home Assistant · Dashboard card</div>
-        <h1>Hue Room Card</h1>
-        <p>Lights, scenes, switches and sensors of a room. Everything at a glance, no popups.</p>
+        <h1>The whole room at a glance</h1>
+        <p>Lights, scenes, switches and sensors on one card, every control inline.</p>
         <ul><li>Pick a room, done</li><li>Tiles fit each light</li><li>Visual editor</li><li>HACS</li></ul>
       </div>
       <div class="cardbox"></div></div>`;
@@ -102,8 +102,8 @@
     // The room slider card: a lit living room and a hallway with its light off.
     stage.innerHTML = '<div class="shot" style="display:flex;flex-direction:column;gap:12px"></div>';
     for (const area of ['living_room', 'hallway']) {
-      const card = document.createElement('hue-room-slider-card');
-      card.setConfig({ type: 'custom:hue-room-slider-card', area, tap_action: { action: 'navigate', navigation_path: '/lights' } });
+      const card = document.createElement('custom-hue-slider-card');
+      card.setConfig({ type: 'custom:custom-hue-slider-card', area, tap_action: { action: 'navigate', navigation_path: '/lights' } });
       card.hass = hass;
       stage.querySelector('.shot').appendChild(card);
     }
@@ -113,8 +113,8 @@
   } else if (view === 'popup' || view === 'popup-phone') {
     stage.innerHTML = `<div class="dash ${view === 'popup-phone' ? 'phone' : ''}"></div>`;
     const cards = ['living_room', 'kitchen', 'hallway'].map((area) => {
-      const card = document.createElement('hue-room-slider-card');
-      card.setConfig({ type: 'custom:hue-room-slider-card', area, popup: view === 'popup' ? { show_devices: false, exclude_entities: mock.config.exclude_entities } : true });
+      const card = document.createElement('custom-hue-slider-card');
+      card.setConfig({ type: 'custom:custom-hue-slider-card', area, popup: view === 'popup' ? { show_devices: false, exclude_entities: mock.config.exclude_entities } : true });
       card.hass = hass;
       stage.querySelector('.dash').appendChild(card);
       return card;
@@ -133,7 +133,7 @@
     stage.querySelector('.shot').appendChild(card);
   } else if (view === 'editor') {
     stage.innerHTML = '<div class="shot editor"><div class="panel"></div></div>';
-    const editor = document.createElement('hue-room-card-editor');
+    const editor = document.createElement('custom-hue-card-editor');
     editor.setConfig(mock.config);
     editor.hass = hass;
     stage.querySelector('.panel').appendChild(editor);

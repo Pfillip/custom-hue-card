@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hue Room Card – Live demo</title>
-<meta name="description" content="Live demo of the Hue Room Card for Home Assistant in the real dashboard frontend, with simulated lights, scenes, switches and sensors.">
-<meta property="og:title" content="Hue Room Card – Live demo">
+<title>Custom Hue Card – Live demo</title>
+<meta name="description" content="Live demo of the Custom Hue Card for Home Assistant in the real dashboard frontend, with simulated lights, scenes, switches and sensors.">
+<meta property="og:title" content="Custom Hue Card – Live demo">
 <meta property="og:description" content="Lights, scenes, switches and sensors of a room. Everything at a glance, no popups.">
 <meta property="og:image" content="https://pfillip.github.io/custom-hue-card/social.png">
 <style>
@@ -57,7 +57,7 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>Hue Room Card</h1>
+      <h1>Custom Hue Card</h1>
       <p>Live demo in the real Home Assistant dashboard frontend, with simulated lights, scenes, switches and sensors. Every control works right in the card.</p>
     </div>
     <nav class="links" aria-label="Links">
@@ -96,7 +96,7 @@
     </div>
   </div>
 
-  <footer>Simulated values. The demo uses the official live-demo embed of <a href="https://demo.home-assistant.io">demo.home-assistant.io</a>. MIT license.</footer>
+  <footer>Simulated values. The demo uses the official live-demo embed of <a href="https://demo.home-assistant.io">demo.home-assistant.io</a>. MIT license. An independent project, not affiliated with or endorsed by Signify or Philips; "Philips Hue" and "Hue" are trademarks of Signify Holding B.V.</footer>
 </div>
 
 <script type="module">
@@ -107,8 +107,8 @@
   const sample = mock.hass();
 
   // The example configurations; the page opens one directly with its id as the hash, e.g. #popup.
-  const room = { type: 'custom:hue-room-card', area: mock.config.area };
-  const sliderCard = ([area, icon]) => ({ type: 'custom:hue-room-slider-card', area, icon, popup: true });
+  const room = { type: 'custom:custom-hue-card', area: mock.config.area };
+  const sliderCard = ([area, icon]) => ({ type: 'custom:custom-hue-slider-card', area, icon, popup: true });
   const EXAMPLES = {
     room: { label: 'Whole room', cards: [mock.config],
       about: '<strong>Rooms on their own:</strong> the card gets the room and finds its lights, scenes, switches and sensors itself. It leaves out the motion sensor battery (diagnostic), a hidden sensor and the Hue group. One sensor is excluded, and a spot from the hallway is added.' },
@@ -119,7 +119,7 @@
     columns: { label: 'Three columns', wide: true, cards: [{ ...room, columns: 3, show_scenes: false, show_devices: false, show_sensors: false }],
       about: '<strong>Three columns:</strong> one to four light tiles per row, here for a wide card.' },
     selection: { label: 'Own selection', cards: [{ type: room.type, name: 'Movie corner', icon: 'mdi:sofa', auto_entities: false,
-        include_entities: ['light.floor_lamp', 'light.tv_lightstrip', 'light.hue_go', 'switch.tv_plug'] }],
+        include_entities: ['light.floor_lamp', 'light.tv_lightstrip', 'light.globe_lamp', 'switch.tv_plug'] }],
       about: '<strong>Your own selection:</strong> no room, just the entities you pick, with your own title and icon.' },
     popup: { label: 'Room sliders with popup', cards: [['living_room', 'mdi:sofa'], ['kitchen', 'mdi:silverware-fork-knife'], ['hallway', 'mdi:coat-rack']].map(sliderCard),
       about: '<strong>Room slider cards:</strong> a compact overview of the home. Swipe across a bar for the brightness, tap the name or icon of a room to open its full card as a popup.' }
@@ -168,7 +168,7 @@
 
   try {
     await import('https://demo.home-assistant.io/embed.js');
-    await load('./hue-room-card.js', '../hue-room-card.js');
+    await load('./custom-hue-card.js', '../custom-hue-card.js');
   } catch (err) {
     slot.insertAdjacentHTML('afterbegin', '<p class="error">The live demo could not be loaded. It needs a connection to <code>demo.home-assistant.io</code>.</p>');
     throw err;

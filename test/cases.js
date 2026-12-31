@@ -1,5 +1,5 @@
 /*
- * Test cases for the Hue Room Card. They use the card the way Home Assistant does (setConfig, hass,
+ * Test cases for the Custom Hue Card. They use the card the way Home Assistant does (setConfig, hass,
  * clicks) and check what it shows and which actions it calls, with the sample room of
  * dev/mock-hass.js. The same cases run in Node with jsdom (test/card.test.mjs, in CI) and in a
  * real browser without Node (dev/tests.html).
@@ -19,7 +19,7 @@
       onCall: (domain, service, data) => calls.push({ domain, service, data }),
       onChange: (hass) => { if (card) card.hass = hass; }
     }));
-    card = w.document.createElement('hue-room-card');
+    card = w.document.createElement('custom-hue-card');
     w.document.body.appendChild(card);
     card.setConfig(Object.assign({}, mock.config, config));
     card.hass = mock.hass();
@@ -74,32 +74,49 @@
     {
       name: 'registers the card, its editor and a card picker entry',
       run: ({ window: w, assert }) => {
-        assert.ok(w.customElements.get('hue-room-card'));
-        assert.ok(w.customElements.get('hue-room-card-editor'));
-        const entry = w.customCards.find((c) => c.type === 'hue-room-card');
+        assert.ok(w.customElements.get('custom-hue-card'));
+        assert.ok(w.customElements.get('custom-hue-card-editor'));
+        const entry = w.customCards.find((c) => c.type === 'custom-hue-card');
         assert.ok(entry, 'entry in window.customCards');
         assert.equal(entry.preview, true);
         assert.match(entry.documentationURL, /github\.com\/Pfillip\/custom-hue-card/);
       }
     },
     {
+      name: 'keeps dashboards with the names up to v0.2.0 working, without offering them in the card picker',
+      run: async ({ window: w, assert }) => {
+        const hass = w.createMockHass({ dataset: 'sample' }).hass();
+        for (const [old, now] of [['hue-room-card', 'custom-hue-card'], ['hue-room-slider-card', 'custom-hue-slider-card']]) {
+          const card = w.document.createElement(old);
+          card.setConfig({ type: `custom:${old}`, area: 'wohnzimmer' });
+          w.document.body.appendChild(card);
+          card.hass = hass;
+          await tick(w);
+          assert.ok(card.shadowRoot.textContent.includes('Wohnzimmer'), `${old} draws the room`);
+          assert.equal(card.constructor.getConfigElement().localName, `${now}-editor`);
+          assert.ok(!w.customCards.some((c) => c.type === old), `${old} is not in the picker`);
+          card.remove();
+        }
+      }
+    },
+    {
       name: 'suggests itself for a light that belongs to a room, not for other entities',
       run: ({ window: w, assert }) => {
-        const entry = w.customCards.find((c) => c.type === 'hue-room-card');
+        const entry = w.customCards.find((c) => c.type === 'custom-hue-card');
         const hass = w.createMockHass({ dataset: 'sample' }).hass();
-        assert.deepEqual(entry.getEntitySuggestion(hass, 'light.stehlampe'), { config: { type: 'custom:hue-room-card', area: 'wohnzimmer' } });
+        assert.deepEqual(entry.getEntitySuggestion(hass, 'light.stehlampe'), { config: { type: 'custom:custom-hue-card', area: 'wohnzimmer' } });
         assert.equal(entry.getEntitySuggestion(hass, 'sensor.wohnzimmer_temperatur'), null);
       }
     },
     {
       name: 'rejects invalid configuration with a clear error',
       run: ({ window: w, assert }) => {
-        const card = w.document.createElement('hue-room-card');
+        const card = w.document.createElement('custom-hue-card');
         let message = '';
-        try { card.setConfig({ type: 'custom:hue-room-card', exclude_entities: 'light.x' }); } catch (e) { message = e.message; }
+        try { card.setConfig({ type: 'custom:custom-hue-card', exclude_entities: 'light.x' }); } catch (e) { message = e.message; }
         assert.match(message, /exclude_entities must be a list/);
         message = '';
-        try { card.setConfig({ type: 'custom:hue-room-card', names: ['x'] }); } catch (e) { message = e.message; }
+        try { card.setConfig({ type: 'custom:custom-hue-card', names: ['x'] }); } catch (e) { message = e.message; }
         assert.match(message, /names must map/);
       }
     },
@@ -108,7 +125,7 @@
       run: async ({ window: w, assert }) => {
         const t = await mount(w);
         const lights = t.$$('.tile').map((tile) => tile.querySelector('.nm1').textContent);
-        assert.deepEqual(lights, ['Deckenlampe', 'Hue Go', 'Leselampe', 'Regal-Spots', 'Stehlampe', 'TV Lightstrip', 'Flur Spot']);
+        assert.deepEqual(lights, ['Deckenlampe', 'Kugellampe', 'Leselampe', 'Regal-Spots', 'Stehlampe', 'TV Lightstrip', 'Flur Spot']);
         const sensors = t.$$('.sensor .sub').map((n) => n.textContent);
         // The temperature and power sensors belong to the room only through their devices.
         assert.ok(sensors.includes('Temperatur'), 'sensor through its device');
@@ -247,12 +264,12 @@
       name: 'steps a slider with the keyboard',
       run: async ({ window: w, assert }) => {
         const t = await mount(w);
-        const slider = t.$('[data-slider="light.hue_go"]');
+        const slider = t.$('[data-slider="light.kugellampe"]');
         const before = Number(slider.getAttribute('aria-valuenow'));
         slider.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }));
         assert.equal(Number(slider.getAttribute('aria-valuenow')), before + 5);
         await tick(w, 400);
-        assert.deepEqual(t.calls.pop(), { domain: 'light', service: 'turn_on', data: { entity_id: 'light.hue_go', brightness_pct: before + 5 } });
+        assert.deepEqual(t.calls.pop(), { domain: 'light', service: 'turn_on', data: { entity_id: 'light.kugellampe', brightness_pct: before + 5 } });
         t.done();
       }
     },
@@ -364,9 +381,9 @@
       name: 'turns what an integration reports into numbers before using it',
       run: async ({ window: w, assert }) => {
         const t = await mount(w);
-        pushState(w, t, 'light.hue_go', { attributes: { rgb_color: ['255"><b>x</b>', 0, 0], min_color_temp_kelvin: '<i>1</i>' } });
+        pushState(w, t, 'light.kugellampe', { attributes: { rgb_color: ['255"><b>x</b>', 0, 0], min_color_temp_kelvin: '<i>1</i>' } });
         await tick(w);
-        const style = t.tile('light.hue_go').getAttribute('style');
+        const style = t.tile('light.kugellampe').getAttribute('style');
         assert.match(style, /#[0-9a-f]{6};color:#(141414|ffffff)$/);
         assert.equal(t.$$('b, i').length, 0);
         t.done();
@@ -393,16 +410,16 @@
       name: 'editor: unticking an entity excludes it, ticking includes it again',
       run: async ({ window: w, assert }) => {
         const mock = w.createMockHass({ dataset: 'sample' });
-        const editor = w.document.createElement('hue-room-card-editor');
+        const editor = w.document.createElement('custom-hue-card-editor');
         w.document.body.appendChild(editor);
         let last = null;
         editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
-        editor.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer' });
+        editor.setConfig({ type: 'custom:custom-hue-card', area: 'wohnzimmer' });
         editor.hass = mock.hass();
         await tick(w);
-        const box = () => editor.shadowRoot.querySelector('input[data-k="entity"][data-id="light.hue_go"]');
+        const box = () => editor.shadowRoot.querySelector('input[data-k="entity"][data-id="light.kugellampe"]');
         box().click();
-        assert.deepEqual(last.exclude_entities, ['light.hue_go']);
+        assert.deepEqual(last.exclude_entities, ['light.kugellampe']);
         box().click();
         assert.equal(last.exclude_entities, undefined, 'empty list is removed');
         editor.remove();
@@ -412,11 +429,11 @@
       name: 'editor: renames an entity with the pencil',
       run: async ({ window: w, assert }) => {
         const mock = w.createMockHass({ dataset: 'sample' });
-        const editor = w.document.createElement('hue-room-card-editor');
+        const editor = w.document.createElement('custom-hue-card-editor');
         w.document.body.appendChild(editor);
         let last = null;
         editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
-        editor.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer' });
+        editor.setConfig({ type: 'custom:custom-hue-card', area: 'wohnzimmer' });
         editor.hass = mock.hass();
         await tick(w);
         editor.shadowRoot.querySelector('[data-act="rename-toggle"][data-id="light.leselampe"]').click();
@@ -437,11 +454,11 @@
       name: 'editor: size slider starts at 85 % and keeps the default out of the YAML',
       run: async ({ window: w, assert }) => {
         const mock = w.createMockHass({ dataset: 'sample' });
-        const editor = w.document.createElement('hue-room-card-editor');
+        const editor = w.document.createElement('custom-hue-card-editor');
         w.document.body.appendChild(editor);
         let last = null;
         editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
-        editor.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer' });
+        editor.setConfig({ type: 'custom:custom-hue-card', area: 'wohnzimmer' });
         editor.hass = mock.hass();
         await tick(w);
         const range = () => editor.shadowRoot.querySelector('input[data-k="scale"]');
@@ -457,7 +474,7 @@
     }
   ];
 
-  // ---- room brightness. In the sample, four dimmable lights are on: ceiling 80, Hue Go 40,
+  // ---- room brightness. In the sample, four dimmable lights are on: ceiling 80, Kugellampe 40,
   // floor lamp 55, lightstrip 70 (average 61); the reading lamp, shelf spots and hallway spot are off.
   const tileValue = (t, id) => Number(t.$(`[data-slider="${id}"]`).getAttribute('aria-valuenow'));
   const byEntity = (calls) => calls
@@ -486,11 +503,11 @@
         const t = await mount(w);
         const room = await roomDrag(w, t, 122, 142);
         assert.deepEqual(
-          ['light.wohnzimmer_decke', 'light.hue_go', 'light.stehlampe', 'light.tv_lightstrip'].map((id) => tileValue(t, id)),
+          ['light.wohnzimmer_decke', 'light.kugellampe', 'light.stehlampe', 'light.tv_lightstrip'].map((id) => tileValue(t, id)),
           [90, 50, 65, 80], 'preview while dragging');
         pointer(w, room, 'pointerup', 142);
         assert.deepEqual(byEntity(t.calls), [
-          { ids: 'light.hue_go', pct: 50 },
+          { ids: 'light.kugellampe', pct: 50 },
           { ids: 'light.stehlampe', pct: 65 },
           { ids: 'light.tv_lightstrip', pct: 80 },
           { ids: 'light.wohnzimmer_decke', pct: 90 }
@@ -511,7 +528,7 @@
         pointer(w, room, 'pointermove', 200);
         pointer(w, room, 'pointerup', 200);
         assert.deepEqual(byEntity(t.calls), [
-          { ids: 'light.hue_go', pct: 79 },
+          { ids: 'light.kugellampe', pct: 79 },
           { ids: 'light.stehlampe', pct: 94 },
           { ids: 'light.wohnzimmer_decke,light.tv_lightstrip', pct: 100 }
         ], 'lights at the same value share one call');
@@ -527,7 +544,7 @@
         const goes = byEntity(t.calls);
         assert.ok(goes.every((c) => c.pct >= 1), 'nothing below 1 %');
         assert.ok(t.calls.every((c) => c.service === 'turn_on'), 'no turn_off');
-        assert.deepEqual(goes.find((c) => c.ids.includes('light.hue_go')).pct, 1);
+        assert.deepEqual(goes.find((c) => c.ids.includes('light.kugellampe')).pct, 1);
         t.done();
       }
     },
@@ -537,7 +554,7 @@
         const t = await mount(w);
         const room = t.$('[data-slider="__room"]');
         room.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }));
-        assert.equal(tileValue(t, 'light.hue_go'), 45);
+        assert.equal(tileValue(t, 'light.kugellampe'), 45);
         await tick(w, 400);
         assert.deepEqual(byEntity(t.calls).map((c) => c.pct), [45, 60, 75, 85]);
         t.done();
@@ -548,12 +565,12 @@
       run: async ({ window: w, assert }) => {
         const t = await mount(w, { room_brightness: 'absolute' });
         const room = await roomDrag(w, t, 122, 142);
-        assert.equal(tileValue(t, 'light.hue_go'), 40, 'no preview on the tiles');
+        assert.equal(tileValue(t, 'light.kugellampe'), 40, 'no preview on the tiles');
         pointer(w, room, 'pointerup', 142);
         assert.equal(t.calls.length, 1);
         assert.equal(t.calls[0].data.brightness_pct, 71);
         assert.deepEqual([].concat(t.calls[0].data.entity_id).sort(),
-          ['light.hue_go', 'light.stehlampe', 'light.tv_lightstrip', 'light.wohnzimmer_decke']);
+          ['light.kugellampe', 'light.stehlampe', 'light.tv_lightstrip', 'light.wohnzimmer_decke']);
         t.done();
       }
     },
@@ -575,11 +592,11 @@
       name: 'room brightness: the editor offers relative and absolute, relative stays out of the YAML',
       run: async ({ window: w, assert }) => {
         const mock = w.createMockHass({ dataset: 'sample' });
-        const editor = w.document.createElement('hue-room-card-editor');
+        const editor = w.document.createElement('custom-hue-card-editor');
         w.document.body.appendChild(editor);
         let last = null;
         editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
-        editor.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer' });
+        editor.setConfig({ type: 'custom:custom-hue-card', area: 'wohnzimmer' });
         editor.hass = mock.hass();
         await tick(w);
         const select = () => editor.shadowRoot.querySelector('select[data-k="room_brightness"]');
@@ -596,9 +613,9 @@
     {
       name: 'room brightness: rejects an unknown mode',
       run: ({ window: w, assert }) => {
-        const card = w.document.createElement('hue-room-card');
+        const card = w.document.createElement('custom-hue-card');
         let message = '';
-        try { card.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer', room_brightness: 'louder' }); } catch (e) { message = e.message; }
+        try { card.setConfig({ type: 'custom:custom-hue-card', area: 'wohnzimmer', room_brightness: 'louder' }); } catch (e) { message = e.message; }
         assert.match(message, /room_brightness must be relative or absolute/);
       }
     }
@@ -607,11 +624,11 @@
   // ---- manual order and scene colors in the editor
   async function mountEditor(w, config) {
     const mock = w.createMockHass({ dataset: 'sample' });
-    const editor = w.document.createElement('hue-room-card-editor');
+    const editor = w.document.createElement('custom-hue-card-editor');
     w.document.body.appendChild(editor);
     const state = { last: null };
     editor.addEventListener('config-changed', (ev) => { state.last = ev.detail.config; editor.setConfig(state.last); });
-    editor.setConfig(Object.assign({ type: 'custom:hue-room-card', area: 'wohnzimmer' }, config));
+    editor.setConfig(Object.assign({ type: 'custom:custom-hue-card', area: 'wohnzimmer' }, config));
     editor.hass = mock.hass();
     await tick(w);
     const sr = editor.shadowRoot;
@@ -624,7 +641,7 @@
       run: async ({ window: w, assert }) => {
         const t = await mount(w, { order: ['light.flur_spot', 'light.stehlampe', 'scene.wohnzimmer_nachtlicht', 'light.not_in_this_room'] });
         assert.deepEqual(t.$$('.tile .nm1').map((n) => n.textContent),
-          ['Flur Spot', 'Stehlampe', 'Deckenlampe', 'Hue Go', 'Leselampe', 'Regal-Spots', 'TV Lightstrip']);
+          ['Flur Spot', 'Stehlampe', 'Deckenlampe', 'Kugellampe', 'Leselampe', 'Regal-Spots', 'TV Lightstrip']);
         assert.equal(t.$('.scene .nm').textContent, 'Nachtlicht');
         t.done();
       }
@@ -632,9 +649,9 @@
     {
       name: 'order: rejects an order that is not a list',
       run: ({ window: w, assert }) => {
-        const card = w.document.createElement('hue-room-card');
+        const card = w.document.createElement('custom-hue-card');
         let message = '';
-        try { card.setConfig({ type: 'custom:hue-room-card', area: 'wohnzimmer', order: 'light.x' }); } catch (e) { message = e.message; }
+        try { card.setConfig({ type: 'custom:custom-hue-card', area: 'wohnzimmer', order: 'light.x' }); } catch (e) { message = e.message; }
         assert.match(message, /order must be a list/);
       }
     },
@@ -646,7 +663,7 @@
         assert.equal(btn('up', 'light.wohnzimmer_decke').disabled, true, 'the first cannot move up');
         btn('down', 'light.wohnzimmer_decke').click();
         assert.deepEqual(e.state.last.order,
-          ['light.hue_go', 'light.wohnzimmer_decke', 'light.leselampe', 'light.regal_spots', 'light.stehlampe', 'light.tv_lightstrip']);
+          ['light.kugellampe', 'light.wohnzimmer_decke', 'light.leselampe', 'light.regal_spots', 'light.stehlampe', 'light.tv_lightstrip']);
         btn('up', 'scene.wohnzimmer_sonnenuntergang').click();
         assert.equal(e.state.last.order.length, 12, 'the scenes are added, the lights stay');
         assert.equal(e.state.last.order[6 + 4], 'scene.wohnzimmer_sonnenuntergang');
@@ -746,9 +763,9 @@
       onCall: (domain, service, data) => calls.push({ domain, service, data }),
       onChange: (hass) => { if (card) card.hass = hass; }
     });
-    card = w.document.createElement('hue-room-slider-card');
+    card = w.document.createElement('custom-hue-slider-card');
     w.document.body.appendChild(card);
-    card.setConfig(Object.assign({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' }, config));
+    card.setConfig(Object.assign({ type: 'custom:custom-hue-slider-card', area: 'wohnzimmer' }, config));
     card.hass = mock.hass();
     await tick(w);
     const actions = [];
@@ -764,7 +781,7 @@
       name: 'room slider card: one bar with the room, its brightness and the room switch, nothing else',
       run: async ({ window: w, assert }) => {
         const t = await mountSlider(w);
-        assert.ok(w.customCards.some((c) => c.type === 'hue-room-slider-card' && c.preview === true), 'in the card picker');
+        assert.ok(w.customCards.some((c) => c.type === 'custom-hue-slider-card' && c.preview === true), 'in the card picker');
         assert.equal(t.$('.slim-row .nm1').textContent, 'Wohnzimmer');
         assert.match(t.$('.slim-row .sub').textContent, /4 von 6 Lichtern an · 61 %/);
         assert.ok(t.$('[data-action="room"]'), 'room switch');
@@ -898,8 +915,8 @@
         const t = await mount(w);
         const lamp = 'light.stehlampe';
         const open = async (id) => { t.$(`[data-action="expand"][data-id="${id}"]`).click(); await tick(w); };
-        await open('light.hue_go');
-        assert.equal(t.tile('light.hue_go').querySelector('.fxs, .fxsel'), null, 'no effects reported, none shown');
+        await open('light.kugellampe');
+        assert.equal(t.tile('light.kugellampe').querySelector('.fxs, .fxsel'), null, 'no effects reported, none shown');
         await open(lamp);
         const buttons = () => Array.from(t.tile(lamp).querySelectorAll('[data-action="effect"]'));
         assert.deepEqual(buttons().map((b) => b.textContent), ['Aus', 'Kerze', 'Funkeln', 'Glitzern', 'Sonnenaufgang', 'Sonnenuntergang']);
@@ -997,7 +1014,7 @@
     {
       name: 'icon: rejects anything that is no icon name',
       run: ({ window: w, assert }) => {
-        for (const tag of ['hue-room-card', 'hue-room-slider-card']) {
+        for (const tag of ['custom-hue-card', 'custom-hue-slider-card']) {
           const card = w.document.createElement(tag);
           let message = '';
           try { card.setConfig({ type: `custom:${tag}`, area: 'wohnzimmer', icon: '"><img src=x>' }); } catch (e) { message = e.message; }
@@ -1009,11 +1026,11 @@
       name: 'icon: the editor sets it and drops it again when emptied',
       run: async ({ window: w, assert }) => {
         if (w.customElements.get('ha-form')) return; // the text field is the fallback without Home Assistant's form
-        const editor = w.document.createElement('hue-room-slider-card-editor');
+        const editor = w.document.createElement('custom-hue-slider-card-editor');
         w.document.body.appendChild(editor);
         let last = null;
         editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
-        editor.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' });
+        editor.setConfig({ type: 'custom:custom-hue-slider-card', area: 'wohnzimmer' });
         editor.hass = w.createMockHass({ dataset: 'sample' }).hass();
         await tick(w);
         const field = () => editor.shadowRoot.querySelector('input[data-k="icon"]');
@@ -1037,10 +1054,10 @@
         await tick(w);
         const dlg = t.$('dialog.pop');
         assert.ok(dlg && dlg.open, 'dialog is open');
-        const inner = dlg.querySelector('hue-room-card');
+        const inner = dlg.querySelector('custom-hue-card');
         assert.deepEqual(JSON.parse(JSON.stringify(inner._config)), {
           auto_entities: true, show_scenes: true, show_lights: true, show_devices: true, show_sensors: false, show_effects: true, columns: 2,
-          type: 'custom:hue-room-card', area: 'wohnzimmer', names: { 'light.leselampe': 'Lesen' }, scale: 90
+          type: 'custom:custom-hue-card', area: 'wohnzimmer', names: { 'light.leselampe': 'Lesen' }, scale: 90
         });
         assert.equal(t.actions.length, 0, 'no tap action');
         assert.ok(inner.shadowRoot.querySelector('.tile'), 'the room card is drawn');
@@ -1055,7 +1072,7 @@
         t.$('.slim-head').click();
         await tick(w);
         const dlg = t.$('dialog.pop');
-        const inner = dlg.querySelector('hue-room-card');
+        const inner = dlg.querySelector('custom-hue-card');
         inner.shadowRoot.querySelector('[data-action="toggle"]').click();
         assert.equal(t.calls.length, 1, 'one service call, not two');
         inner.shadowRoot.querySelector('[data-action="room"]').click();
@@ -1073,20 +1090,20 @@
         const t = await mountSlider(w);
         assert.equal(t.$('.slim-head').localName, 'div');
         t.done();
-        const card = w.document.createElement('hue-room-slider-card');
+        const card = w.document.createElement('custom-hue-slider-card');
         let message = '';
-        try { card.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer', popup: 'yes' }); } catch (e) { message = e.message; }
+        try { card.setConfig({ type: 'custom:custom-hue-slider-card', area: 'wohnzimmer', popup: 'yes' }); } catch (e) { message = e.message; }
         assert.match(message, /popup must be true or options/);
       }
     },
     {
       name: 'popup: the editor turns it on and off and keeps defaults out of the YAML',
       run: async ({ window: w, assert }) => {
-        const editor = w.document.createElement('hue-room-slider-card-editor');
+        const editor = w.document.createElement('custom-hue-slider-card-editor');
         w.document.body.appendChild(editor);
         let last = null;
         editor.addEventListener('config-changed', (ev) => { last = ev.detail.config; editor.setConfig(last); });
-        editor.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' });
+        editor.setConfig({ type: 'custom:custom-hue-slider-card', area: 'wohnzimmer' });
         editor.hass = w.createMockHass({ dataset: 'sample' }).hass();
         await tick(w);
         const $ = (s) => editor.shadowRoot.querySelector(s);
@@ -1105,10 +1122,10 @@
     {
       name: 'editor: a change updates the editor in place instead of rebuilding it',
       run: async ({ window: w, assert }) => {
-        const editor = w.document.createElement('hue-room-slider-card-editor');
+        const editor = w.document.createElement('custom-hue-slider-card-editor');
         w.document.body.appendChild(editor);
         editor.addEventListener('config-changed', (ev) => editor.setConfig(ev.detail.config));
-        editor.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' });
+        editor.setConfig({ type: 'custom:custom-hue-slider-card', area: 'wohnzimmer' });
         editor.hass = w.createMockHass({ dataset: 'sample' }).hass();
         await tick(w);
         const $ = (s) => editor.shadowRoot.querySelector(s);
@@ -1132,27 +1149,27 @@
     {
       name: 'room slider card: rejects an entity that is no entity id',
       run: ({ window: w, assert }) => {
-        const card = w.document.createElement('hue-room-slider-card');
+        const card = w.document.createElement('custom-hue-slider-card');
         let message = '';
-        try { card.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer', entity: 'wohnzimmer' }); } catch (e) { message = e.message; }
+        try { card.setConfig({ type: 'custom:custom-hue-slider-card', area: 'wohnzimmer', entity: 'wohnzimmer' }); } catch (e) { message = e.message; }
         assert.match(message, /entity must be an entity id/);
       }
     },
     {
       name: 'room slider card: rejects an action that is not an object',
       run: ({ window: w, assert }) => {
-        const card = w.document.createElement('hue-room-slider-card');
+        const card = w.document.createElement('custom-hue-slider-card');
         let message = '';
-        try { card.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer', tap_action: 'navigate' }); } catch (e) { message = e.message; }
+        try { card.setConfig({ type: 'custom:custom-hue-slider-card', area: 'wohnzimmer', tap_action: 'navigate' }); } catch (e) { message = e.message; }
         assert.match(message, /tap_action must be an action/);
       }
     },
     {
       name: 'room slider card: its editor shows the lights and the actions, not scenes, order or columns',
       run: async ({ window: w, assert }) => {
-        const editor = w.document.createElement('hue-room-slider-card-editor');
+        const editor = w.document.createElement('custom-hue-slider-card-editor');
         w.document.body.appendChild(editor);
-        editor.setConfig({ type: 'custom:hue-room-slider-card', area: 'wohnzimmer' });
+        editor.setConfig({ type: 'custom:custom-hue-slider-card', area: 'wohnzimmer' });
         editor.hass = w.createMockHass({ dataset: 'sample' }).hass();
         await tick(w);
         const sr = editor.shadowRoot;

@@ -27,7 +27,7 @@ $shots = @(
   @('editor', 576, 1200, 2),
   @('social', 1280, 640, 1)
 )
-$profile = Join-Path ([IO.Path]::GetTempPath()) 'hue-room-card-shots'
+$profile = Join-Path ([IO.Path]::GetTempPath()) 'custom-hue-card-shots'
 foreach ($s in $shots) {
   $file = Join-Path $out ($s[0] + '.png')
   if (Test-Path $file) { Remove-Item $file }

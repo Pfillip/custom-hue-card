@@ -24,7 +24,7 @@ const { window } = new JSDOM('<!doctype html><html lang="de"><body></body></html
 if (!window.CSS) window.CSS = {};
 if (!window.CSS.escape) window.CSS.escape = (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => `\\${c}`);
 
-window.eval(read('hue-room-card.js'));
+window.eval(read('custom-hue-card.js'));
 window.eval(read('dev/ha-demo-data.js'));
 window.eval(read('dev/mock-hass.js'));
 

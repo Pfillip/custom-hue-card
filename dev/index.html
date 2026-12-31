@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hue Room Card – Testseite</title>
+<title>Custom Hue Card – Testseite</title>
 <link rel="stylesheet" href="./theme.css">
 <style>
   .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:16px 24px}
@@ -27,16 +27,16 @@
   <a href="?card=slider">Raum-Slider mit Popup</a>
 </div>
 <div class="wrap">
-  <div class="col" id="cardcol"><hue-room-card id="card"></hue-room-card></div>
+  <div class="col" id="cardcol"><custom-hue-card id="card"></custom-hue-card></div>
   <div class="ed">
-    <hue-room-card-editor id="editor"></hue-room-card-editor>
+    <custom-hue-card-editor id="editor"></custom-hue-card-editor>
     <h3>Konfiguration</h3>
     <pre id="yaml"></pre>
     <h3>Dienst-Aufrufe</h3>
     <div id="log"></div>
   </div>
 </div>
-<script src="../hue-room-card.js"></script>
+<script src="../custom-hue-card.js"></script>
 <script src="./ha-demo-data.js"></script>
 <script src="./mock-hass.js"></script>
 <script>
@@ -44,10 +44,10 @@
   const params = new URLSearchParams(location.search);
   const slider = params.get('card') === 'slider';
   if (slider) {
-    document.getElementById('card').replaceWith(Object.assign(document.createElement('hue-room-slider-card'), { id: 'card' }));
-    document.getElementById('editor').replaceWith(Object.assign(document.createElement('hue-room-slider-card-editor'), { id: 'editor' }));
+    document.getElementById('card').replaceWith(Object.assign(document.createElement('custom-hue-slider-card'), { id: 'card' }));
+    document.getElementById('editor').replaceWith(Object.assign(document.createElement('custom-hue-slider-card-editor'), { id: 'editor' }));
   }
-  const type = slider ? 'custom:hue-room-slider-card' : 'custom:hue-room-card';
+  const type = slider ? 'custom:custom-hue-slider-card' : 'custom:custom-hue-card';
   const card = document.getElementById('card');
   const editor = document.getElementById('editor');
   const yaml = document.getElementById('yaml');

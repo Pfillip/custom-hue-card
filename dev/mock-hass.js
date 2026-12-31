@@ -33,7 +33,7 @@ window.createMockHass = function createMockHass(options) {
       add({ entity_id: id, state, attributes: attrs }, reg);
       realFmt[id] = { state, text: fmt };
     }
-    config = { type: 'custom:hue-room-card', area: 'kitchen', include_entities: ['light.floor_lamp', 'light.porch', 'light.dining_room', 'light.hallway', 'switch.tv_plug'] };
+    config = { type: 'custom:custom-hue-card', area: 'kitchen', include_entities: ['light.floor_lamp', 'light.porch', 'light.dining_room', 'light.hallway', 'switch.tv_plug'] };
   } else {
     // [German, English] for every id and name of the sample.
     const en = opts.names === 'en';
@@ -71,7 +71,7 @@ window.createMockHass = function createMockHass(options) {
     add(L(id.floor, p('Stehlampe', 'Floor lamp'), ['color_temp', 'xy'], { on: true, attrs: { brightness: 140, color_mode: 'xy', hs_color: [30, 70], rgb_color: [255, 170, 77],
       effect: 'off', effect_list: ['off', 'candle', 'sparkle', 'glisten', 'sunrise', 'sunset'], supported_features: 44 } }), R);
     add(L('light.tv_lightstrip', 'TV Lightstrip', ['color_temp', 'xy'], { on: true, attrs: { brightness: 178, color_mode: 'xy', hs_color: [225, 60], rgb_color: [102, 140, 255] } }), R);
-    add(L('light.hue_go', 'Hue Go', ['color_temp', 'xy'], { on: true, attrs: { brightness: 102, color_mode: 'xy', hs_color: [320, 50], rgb_color: [255, 128, 213] } }), R);
+    add(L(p('light.kugellampe', 'light.globe_lamp'), p('Kugellampe', 'Globe lamp'), ['color_temp', 'xy'], { on: true, attrs: { brightness: 102, color_mode: 'xy', hs_color: [320, 50], rgb_color: [255, 128, 213] } }), R);
     add(L(id.reading, p('Leselampe', 'Reading lamp'), ['brightness']), R);
     add(L(id.shelf, p('Regal-Spots', 'Shelf spots'), ['onoff']), R);
     add(L(id.group, roomName, ['color_temp', 'xy'], { on: true, attrs: { is_hue_group: true, entity_id: [id.floor] } }), { device_id: 'd_bridge_group' });
@@ -102,7 +102,7 @@ window.createMockHass = function createMockHass(options) {
     sensor(p('sensor.bewegung_wohnzimmer_batterie', 'sensor.motion_sensor_battery'), p('Bewegungsmelder Batterie', 'Motion sensor Battery'), '87', { unit_of_measurement: '%', device_class: 'battery' }, { device_id: 'd_motion', area_id: null, entity_category: 'diagnostic' });
     sensor(p('sensor.wohnzimmer_versteckt', 'sensor.old_sensor'), p('Alter Sensor', 'Old sensor'), '0', {}, { hidden: true });
 
-    config = { type: 'custom:hue-room-card', area: room, exclude_entities: [id.energy], include_entities: [id.hall] };
+    config = { type: 'custom:custom-hue-card', area: room, exclude_entities: [id.energy], include_entities: [id.hall] };
   }
 
   const BIN = {

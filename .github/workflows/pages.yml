@@ -26,7 +26,7 @@ jobs:
         run: |
           mkdir -p _site
           cp demo/index.html _site/index.html
-          cp hue-room-card.js dev/mock-hass.js _site/
+          cp custom-hue-card.js dev/mock-hass.js _site/
           cp docs/images/social.png _site/
       - uses: actions/upload-pages-artifact@v5
         with:
