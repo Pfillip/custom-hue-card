@@ -52,7 +52,7 @@ The first button opens the Marketplace (Home Assistant 2026.11 and later), the s
 
 Or by hand: HACS → ⋮ → **Custom repositories** → add `https://github.com/Pfillip/custom-hue-card` with type **Dashboard**, then download **Hue Room Card** and reload the browser.
 
-While there are only pre-releases, turn on **Show beta versions** for the card in HACS.
+To try new features early, turn on **Show beta versions** for the card in HACS.
 
 <details>
 <summary>Manual installation</summary>

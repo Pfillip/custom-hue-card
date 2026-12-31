@@ -1,10 +1,12 @@
 # Changelog
 
-## Unveröffentlicht
+## v0.2.1
+
+Enthält alles aus den Vorab-Versionen von v0.2.1.
 
 ### Neu
 - **Effekte der Lampen** (`show_effects`, Standard an): Lampen, die Effekte melden, zeigen sie aufgeklappt unter Weißtönen und Farben, zum Beispiel Kerze, Funkeln oder Sonnenuntergang, mit Namen aus Home Assistant und passenden Icons. Ein laufender Effekt steht auch auf der zugeklappten Kachel („55 % · Kerze“). „Aus“ beendet nur einen laufenden Effekt und schaltet keine Lampe ein. Mehr als 13 Effekte (z. B. WLED) erscheinen als Auswahlliste. Dimmbare Lampen ohne Farbe lassen sich dafür jetzt auch aufklappen. Gilt auch im Popup.
-- **Raumkarte als Popup** (`popup`, zum Ausprobieren): Ein Tipp auf Name oder Icon der Raum-Slider-Karte öffnet die ganze Raumkarte in einem Dialog, mit Szenen, Lichtern, Schaltern und Sensoren. Raum, Entitäten, Namen, Reihenfolge und Größe kommen von der Slider-Karte, alles unter `popup` geht als Option an die Raumkarte (`popup: true` oder z. B. `popup: { show_sensors: false }`). Im Editor unter „Raumkarte als Popup“ mit den Bereichen und der Spaltenzahl. Schließen mit ✕, Tipp daneben oder Escape; auf dem Handy kommt es von unten. Die Leiste behält Wischen, Tippen und Gedrückthalten. Ohne `popup` bleibt alles wie bisher.
+- **Raumkarte als Popup** (`popup`): Ein Tipp auf Name oder Icon der Raum-Slider-Karte öffnet die ganze Raumkarte in einem Dialog, mit Szenen, Lichtern, Schaltern und Sensoren. Raum, Entitäten, Namen, Reihenfolge und Größe kommen von der Slider-Karte, alles unter `popup` geht als Option an die Raumkarte (`popup: true` oder z. B. `popup: { show_sensors: false }`). Im Editor unter „Raumkarte als Popup“ mit den Bereichen und der Spaltenzahl. Schließen mit ✕, Tipp daneben oder Escape; auf dem Handy kommt es von unten. Die Leiste behält Wischen, Tippen und Gedrückthalten. Ohne `popup` bleibt alles wie bisher.
 - **Eigenes Icon** (`icon`) für die Raumkarte und die Raum-Slider-Karte, im Editor mit der Icon-Auswahl von Home Assistant direkt unter dem Titel. Praktisch für Karten ohne Raum, deren Lampen von Hand eingebunden sind. Leer bleibt das Icon des Raums.
 
 ### Behoben
