@@ -36,8 +36,11 @@
   .seg button { font: inherit; font-size: 13.5px; border: 0; background: transparent; color: var(--secondary-text-color); padding: 6px 14px; border-radius: 15px; cursor: pointer; min-height: 32px; }
   .seg button[aria-pressed="true"] { background: var(--panel); color: var(--primary-text-color); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
   .main { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 24px; align-items: start; }
-  @media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+  .main.wide { grid-template-columns: minmax(0, 640px) minmax(0, 1fr); }
+  @media (max-width: 860px) { .main, .main.wide { grid-template-columns: minmax(0, 1fr); } }
   .side { display: grid; gap: 16px; }
+  #card-slot { display: grid; gap: 12px; }
+  #example { flex-wrap: wrap; }
   .note { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--divider-color); color: var(--secondary-text-color); font-size: 14px; }
   .note strong { color: var(--primary-text-color); }
   details { background: var(--panel); border: 1px solid var(--divider-color); border-radius: 12px; }
@@ -64,6 +67,9 @@
   </header>
 
   <section class="controls" aria-label="Demo settings">
+    <div class="group" style="flex-basis:100%"><span>Example</span>
+      <div class="seg" id="example" style="justify-self:start" role="group" aria-label="Example configuration"></div>
+    </div>
     <div class="group"><span>Theme</span>
       <div class="seg" id="theme" role="group" aria-label="Theme">
         <button type="button" data-t="dark" aria-pressed="true">Dark</button>
@@ -78,15 +84,11 @@
     </div>
   </section>
 
-  <div class="main">
-    <div>
-      <div id="card-slot"></div>
-      <h2 style="font-size:15px;font-weight:500;margin:24px 0 10px;color:var(--secondary-text-color)">Room slider card</h2>
-      <div id="slider-slot"></div>
-    </div>
+  <div class="main" id="main">
+    <div id="card-slot"></div>
     <div class="side">
+      <p class="note" id="about" aria-live="polite"></p>
       <p class="note"><strong>Try it:</strong> tap a colored light to expand its whites and colors; the floor lamp also has effects. Swipe across a slider for brightness. The shelf spots can only switch on and off, the reading lamp can only dim.</p>
-      <p class="note"><strong>Rooms on their own:</strong> the card only gets <code>area: living_room</code> and finds lights, scenes, switches and sensors itself. It leaves out the motion sensor battery (diagnostic), a hidden sensor and the Hue group.</p>
       <details open>
         <summary>Configuration</summary>
         <pre id="yaml"></pre>
@@ -103,7 +105,25 @@
   await load('./mock-hass.js', '../dev/mock-hass.js');
   const mock = createMockHass({ dataset: 'sample', names: 'en', lang: 'en' });
   const sample = mock.hass();
-  const config = mock.config;
+
+  // The example configurations; the page opens one directly with its id as the hash, e.g. #popup.
+  const room = { type: 'custom:hue-room-card', area: mock.config.area };
+  const sliderCard = ([area, icon]) => ({ type: 'custom:hue-room-slider-card', area, icon, popup: true });
+  const EXAMPLES = {
+    room: { label: 'Whole room', cards: [mock.config],
+      about: '<strong>Rooms on their own:</strong> the card gets the room and finds its lights, scenes, switches and sensors itself. It leaves out the motion sensor battery (diagnostic), a hidden sensor and the Hue group. One sensor is excluded, and a spot from the hallway is added.' },
+    lights: { label: 'Scenes and lights', cards: [{ ...room, show_devices: false, show_sensors: false }],
+      about: '<strong>Scenes and lights only:</strong> whole sections can be hidden, here the switches, devices and sensors.' },
+    scenes: { label: 'Scenes only', cards: [{ ...room, show_lights: false, show_devices: false, show_sensors: false }],
+      about: '<strong>Scenes only:</strong> a small card with the room switch, the brightness of the room and its scenes.' },
+    columns: { label: 'Three columns', wide: true, cards: [{ ...room, columns: 3, show_scenes: false, show_devices: false, show_sensors: false }],
+      about: '<strong>Three columns:</strong> one to four light tiles per row, here for a wide card.' },
+    selection: { label: 'Own selection', cards: [{ type: room.type, name: 'Movie corner', icon: 'mdi:sofa', auto_entities: false,
+        include_entities: ['light.floor_lamp', 'light.tv_lightstrip', 'light.hue_go', 'switch.tv_plug'] }],
+      about: '<strong>Your own selection:</strong> no room, just the entities you pick, with your own title and icon.' },
+    popup: { label: 'Room sliders with popup', cards: [['living_room', 'mdi:sofa'], ['kitchen', 'mdi:silverware-fork-knife'], ['hallway', 'mdi:coat-rack']].map(sliderCard),
+      about: '<strong>Room slider cards:</strong> a compact overview of the home. Swipe across a bar for the brightness, tap the name or icon of a room to open its full card as a popup.' }
+  };
 
   // The provider and the card read their script tags when they are set up, so build them before the embed loads.
   const jsonTag = (data) => { const t = document.createElement('script'); t.type = 'application/json'; t.textContent = JSON.stringify(data); return t; };
@@ -112,13 +132,39 @@
   provider.append(jsonTag(Object.values(sample.states)));
   const slot = document.getElementById('card-slot');
   slot.before(provider);
-  const card = document.createElement('ha-embed-card');
-  card.append(jsonTag(config));
-  slot.append(card);
-  // The room slider card for the same room; swipe across it for the brightness.
-  const slider = document.createElement('ha-embed-card');
-  slider.append(jsonTag({ type: 'custom:hue-room-slider-card', area: config.area }));
-  document.getElementById('slider-slot').append(slider);
+  const press = (group, key, value) => document.querySelectorAll(`#${group} button`)
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
+  // The lines of a value in YAML, enough for the configurations above.
+  const yaml = (o) => Object.entries(o).map(([k, v]) => Array.isArray(v)
+    ? `${k}:\n${v.map((x) => `  - ${x}`).join('\n')}` : `${k}: ${v}`).join('\n');
+  const fromHash = () => { const id = location.hash.slice(1); return Object.hasOwn(EXAMPLES, id) ? id : 'room'; };
+  const show = (id) => {
+    const example = EXAMPLES[id];
+    slot.replaceChildren(...example.cards.map((config) => {
+      const card = document.createElement('ha-embed-card');
+      card.append(jsonTag(config));
+      return card;
+    }));
+    document.getElementById('main').classList.toggle('wide', Boolean(example.wide));
+    document.getElementById('about').innerHTML = example.about;
+    document.getElementById('yaml').textContent = example.cards.map(yaml).join('\n---\n');
+    press('example', 'e', id);
+  };
+  const picker = document.getElementById('example');
+  for (const [id, { label }] of Object.entries(EXAMPLES)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.e = id;
+    b.textContent = label;
+    picker.append(b);
+  }
+  picker.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.dataset.e === fromHash()) return;
+    history.replaceState(null, '', `#${b.dataset.e}`);
+    show(b.dataset.e);
+  });
+  window.addEventListener('hashchange', () => show(fromHash()));
+  show(fromHash());
 
   try {
     await import('https://demo.home-assistant.io/embed.js');
@@ -137,13 +183,10 @@
   for (const [id, entry] of Object.entries(sample.entities)) registry[id] = { ...(h.entities[id] || {}), ...entry };
   h.updateHass({ areas: sample.areas, devices: sample.devices, entities: registry,
     language: 'en', selectedLanguage: 'en', locale: { ...h.locale, language: 'en' } });
+  // The texts of Home Assistant itself ("Off", "Closed") follow the browser too, until they are loaded for a language.
+  const loadTexts = (lang) => provider.hass.updateTranslations?.(null, lang);
+  loadTexts('en');
 
-  const yaml = (o) => Object.entries(o).map(([k, v]) => Array.isArray(v)
-    ? `${k}:\n${v.map((x) => `  - ${x}`).join('\n')}` : `${k}: ${v}`).join('\n');
-  document.getElementById('yaml').textContent = yaml(config);
-
-  const press = (group, key, value) => document.querySelectorAll(`#${group} button`)
-    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[key] === value)));
   document.getElementById('theme').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const dark = b.dataset.t === 'dark';
@@ -156,6 +199,7 @@
     const lang = b.dataset.l;
     const hass = provider.hass;
     hass.updateHass({ language: lang, selectedLanguage: lang, locale: { ...hass.locale, language: lang } });
+    loadTexts(lang);
     press('lang', 'l', lang);
   });
 </script>
