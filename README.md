@@ -306,19 +306,6 @@ The card reads `supported_color_modes` and the kelvin range of the light:
 
 Names are shown without the room name: "Living room Floor lamp" becomes "Floor lamp".
 
-## Updating from v0.2.0 or earlier
-
-With v0.2.1 the cards got new names. Dashboards that use the old ones keep working, nothing has to be changed. In the card picker you find only the new names.
-
-| Up to v0.2.0 | From v0.2.1 |
-|---|---|
-| `custom:hue-room-card` | `custom:custom-hue-card` |
-| `custom:hue-room-slider-card` | `custom:custom-hue-slider-card` |
-| `hue-room-card.js` | `custom-hue-card.js` |
-| `hue-room-card-accent`, `hue-room-card-tile` in a theme | `custom-hue-card-accent`, `custom-hue-card-tile` |
-
-HACS switches the dashboard resource to the new file when it updates the card. If you installed the card by hand, or manage your resources in YAML, change the resource to the new file name.
-
 ## Styling
 
 The card uses the colors of your Home Assistant theme. Two variables of its own are available:
